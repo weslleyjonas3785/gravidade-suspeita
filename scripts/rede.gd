@@ -95,7 +95,7 @@ func entrar(texto: String) -> void:
 		if vez != _tentativa: return
 		if p.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED: _procurando = false; return
 		p.close()
-	_procurando = false; multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new(); falhou.emit("Não achei a sala. Se vocês estão em casas diferentes, abram o arquivo \"JOGAR PELA VPN\" nos dois computadores e entrem na mesma rede." if minha == "" else "Não achei a sala. Confira se vocês estão na mesma rede da VPN e se a sala ainda está aberta.")
+	_procurando = false; multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new(); falhou.emit("Não achei a sala. Se vocês estão em casas diferentes, cliquem em LIGAR VPN nos dois computadores e entrem na mesma rede." if minha == "" else "Não achei a sala. Confira se vocês estão na mesma rede da VPN e se a sala ainda está aberta.")
 
 
 # O código guarda o endereço do anfitrião na rede local e, se houver, na internet (5 bits por letra).
@@ -223,7 +223,7 @@ func aviso_rede() -> String:
 	var p := ip_externo.split("."); var fechado := p.size() != 4
 	if not fechado: fechado = p[0] == "10" or (p[0] == "192" and p[1] == "168") or (p[0] == "172" and int(p[1]) in range(16, 32)) or (p[0] == "100" and int(p[1]) in range(64, 128))
 	if _vpn_no_codigo != "": return "VPN ligada! Quem estiver na mesma rede da VPN entra com este código."
-	return "Para amigos de outra casa entrarem, abra o arquivo \"JOGAR PELA VPN\". Sem isso, só entra quem está na mesma rede." if fechado else "Sala aberta para a internet!"
+	return "Amigos de outra casa? Aperte [V] para ligar a VPN. Sem ela, só entra quem está na mesma rede." if fechado else "Sala aberta para a internet!"
 
 ## Fechar a janela também avisa os outros na hora.
 func _notification(o: int) -> void:

@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Gravidade Suspeita"
 run/main_scene="res://scenes/menu.tscn"
-config/version="2.4"
+config/version="2.5"
 config/icon="res://icone.png"
 config/windows_native_icon="res://icone.ico"
 config/features=PackedStringArray("4.7", "GL Compatibility")

@@ -86,6 +86,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("interagir") and _qual != "" and _janela == null: _abrir(_qual)
 	elif e.is_action_pressed("sala") and _janela == null: _engrenagem()
 	elif e is InputEventKey and e.pressed and e.keycode == KEY_C and _janela == null and Rede.anfitriao(): _copiar()
+	elif e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_V and _janela == null and Rede.anfitriao() and Rede.servidor() == "":
+		_capturar(false); var er: String = preload("res://scripts/vpn.gd").ligar(true)
+		if er != "": _status.text += "\n" + er
 	elif e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
 		if _janela: _fechar()
 		else: _pausa()

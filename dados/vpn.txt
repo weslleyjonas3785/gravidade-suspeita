@@ -1,0 +1,87 @@
+@echo off
+setlocal EnableExtensions
+title Gravidade Suspeita - Ligar a VPN
+set "OP=@OP@"
+set "PORTA=24870"
+set "EU=%~f0"
+set "RADMIN=%ProgramFiles(x86)%\Radmin VPN\RvRvpnGui.exe"
+if /i "%~1"=="LIBERAR" goto liberar
+
+:instalar
+if exist "%RADMIN%" goto pronto
+cls
+echo  O programa de VPN (Radmin VPN, gratis) ainda nao esta instalado.
+echo.
+set "OK="
+set /p "OK=Instalar agora? Digite S para sim ou N para nao: "
+if /i not "%OK%"=="S" exit /b 0
+where winget >nul 2>nul
+if errorlevel 1 goto site
+echo.
+echo  Se aparecer uma pergunta sobre os termos, leia e responda Y para aceitar.
+echo  O Windows tambem pode pedir permissao: clique em Sim.
+echo.
+winget install -e --id Famatech.RadminVPN
+if exist "%RADMIN%" goto pronto
+:site
+echo.
+echo  Vou abrir o site oficial. Clique em "Free Download", instale e volte aqui.
+start "" "https://www.radmin-vpn.com/"
+pause
+if exist "%RADMIN%" goto pronto
+echo.
+echo  Ainda nao encontrei o Radmin VPN instalado neste computador.
+echo  Depois de instalar, clique de novo em LIGAR VPN no jogo.
+pause
+exit /b 0
+
+:pronto
+start "" "%RADMIN%"
+if "%OP%"=="2" goto amigo
+
+cls
+echo  Liberando a sala no Firewall do Windows (so para a VPN e a sua casa).
+echo  Quando o Windows perguntar, clique em Sim.
+powershell -NoProfile -Command "try { Start-Process -FilePath $env:ComSpec -ArgumentList ('/c \"\"' + $env:EU + '\" LIBERAR\"') -Verb RunAs -Wait } catch { exit 1 }"
+netsh advfirewall firewall show rule name="Gravidade Suspeita VPN" >nul 2>nul
+if errorlevel 1 (echo  Aviso: a liberacao nao foi feita. Se seus amigos nao entrarem, abra de novo e clique em Sim.) else (echo  Pronto, liberado.)
+echo.
+echo  AGORA, na janela do Radmin VPN:
+echo    1. Aperte o botao de ligar, se estiver desligado.
+echo    2. Clique em Rede e depois em Criar rede.
+echo    3. Invente um nome e uma senha. Nao use uma senha sua de verdade.
+echo    4. Mande o nome e a senha para os seus amigos.
+goto esperar
+
+:amigo
+cls
+echo  AGORA, na janela do Radmin VPN:
+echo    1. Aperte o botao de ligar, se estiver desligado.
+echo    2. Clique em Rede e depois em Entrar em uma rede existente.
+echo    3. Digite o nome e a senha que o seu amigo mandou.
+
+:esperar
+echo.
+echo  Quando terminar, volte aqui.
+pause
+set "IPVPN="
+for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /C:"IPv4" ^| findstr /R /C:": 26\.[0-9]"') do set "IPVPN=%%a"
+echo.
+if defined IPVPN goto ligada
+echo  A VPN ainda nao esta ligada. Aperte o botao de ligar no Radmin VPN.
+goto esperar
+
+:ligada
+echo  VPN LIGADA! Seu endereco nela:%IPVPN%
+echo.
+echo  Volte para o jogo.
+if "%OP%"=="1" echo  Crie a sala, copie o codigo novo e mande para os seus amigos.
+if "%OP%"=="2" echo  Cole o codigo da sala que o seu amigo mandou.
+echo.
+pause
+exit /b 0
+
+:liberar
+netsh advfirewall firewall delete rule name="Gravidade Suspeita VPN" >nul 2>nul
+netsh advfirewall firewall add rule name="Gravidade Suspeita VPN" dir=in action=allow protocol=UDP localport=%PORTA% remoteip=26.0.0.0/8,LocalSubnet profile=any
+exit /b %errorlevel%
