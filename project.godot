@@ -1,0 +1,50 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Gravidade Suspeita"
+run/main_scene="res://scenes/menu.tscn"
+config/version="2.2"
+config/icon="res://icone.png"
+config/windows_native_icon="res://icone.ico"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[audio]
+
+driver/enable_input=true
+
+[autoload]
+
+Config="*res://scripts/config.gd"
+Rede="*res://scripts/rede.gd"
+Voz="*res://scripts/voz.gd"
+Som="*res://scripts/som.gd"
+
+[display]
+
+window/size/viewport_width=1536
+window/size/viewport_height=864
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=1
+limits/opengl/max_renderable_lights=128
+limits/opengl/max_lights_per_object=12
+occlusion_culling/use_occlusion_culling=true
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)

@@ -1,0 +1,665 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/personagem.gd" id="1_3iyst"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_hips.res" id="2_1o3hm"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_torso.res" id="3_5lcfw"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_head.res" id="4_g5buy"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_olhos.res" id="5_ykhag"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_olhos_x.res" id="6_a7v1s"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_fone.res" id="7_iku23"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_aureola.res" id="8_aw1ma"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_1.res" id="9_g4b8b"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_2.res" id="10_rp5ic"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_3.res" id="11_31lcx"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_4.res" id="12_is3wa"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_5.res" id="13_s5p2u"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_6.res" id="14_4i6vg"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_7.res" id="15_ooml0"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_8.res" id="16_8x6ek"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_9.res" id="17_bie5h"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_10.res" id="18_pd6mj"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_11.res" id="19_etcnn"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_12.res" id="20_mrrld"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_13.res" id="21_1aux6"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_14.res" id="22_2h036"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_15.res" id="23_qtegd"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_16.res" id="24_n7ea7"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_17.res" id="25_g1jee"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_18.res" id="26_mdv1p"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_19.res" id="27_uebol"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_asa_l.res" id="28_be60h"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_asa_r.res" id="29_44pxp"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_1.res" id="30_rtvxi"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_2.res" id="31_peaam"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_3.res" id="32_w1csv"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_4.res" id="33_5e2nj"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_5.res" id="34_7780s"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_6.res" id="35_dxicv"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_7.res" id="36_kot3m"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_8.res" id="37_mymnw"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_9.res" id="38_lw3jd"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_10.res" id="39_2rgsn"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_11.res" id="40_p8u4f"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_12.res" id="41_642cq"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_arm_l.res" id="42_6s1qq"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_forearm_l.res" id="43_rsyrm"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_arm_r.res" id="44_jbj7h"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_forearm_r.res" id="45_0ksv4"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_leg_l.res" id="46_f251p"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_shin_l.res" id="47_vmati"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_leg_r.res" id="48_0d0n0"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_shin_r.res" id="49_haig3"]
+
+[sub_resource type="Animation" id="Animation_j7l1l"]
+length = 2.4
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Hips:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.82, 0), Vector3(0, 0.82, 0), Vector3(0, 0.82, 0), Vector3(0, 0.82, 0), Vector3(0, 0.82, 0), Vector3(0, 0.82, 0), Vector3(0, 0.82, 0), Vector3(0, 0.82, 0), Vector3(0, 0.82, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/Hips/Torso:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.018512012, 0, 0), Vector3(0.02617994, 0, 0), Vector3(0.018512012, 0, 0), Vector3(3.2061177e-18, 0, 0), Vector3(-0.018512012, 0, 0), Vector3(-0.02617994, 0, 0), Vector3(-0.018512012, 0, 0), Vector3(-6.4122355e-18, 0, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/Hips/Torso/Head:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.088118635, 0), Vector3(-0.018512012, 0.10231762, 0), Vector3(-0.02617994, 0.056580324, 0), Vector3(-0.018512012, -0.022300953, 0), Vector3(-3.2061177e-18, -0.088118635, 0), Vector3(0.018512012, -0.10231762, 0), Vector3(0.02617994, -0.056580324, 0), Vector3(0.018512012, 0.022300953, 0), Vector3(6.4122355e-18, 0.088118635, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Model/Hips/Torso/ArmL:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0.15707964), Vector3(0.024682684, 0, 0.17559165), Vector3(0.034906585, 0, 0.18325958), Vector3(0.024682684, 0, 0.17559165), Vector3(4.274824e-18, 0, 0.15707964), Vector3(-0.024682684, 0, 0.13856763), Vector3(-0.034906585, 0, 0.1308997), Vector3(-0.024682684, 0, 0.13856763), Vector3(-8.549648e-18, 0, 0.15707964)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Model/Hips/Torso/ArmR:rotation")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, -0.15707964), Vector3(0.024682684, 0, -0.17559165), Vector3(0.034906585, 0, -0.18325958), Vector3(0.024682684, 0, -0.17559165), Vector3(4.274824e-18, 0, -0.15707964), Vector3(-0.024682684, 0, -0.13856763), Vector3(-0.034906585, 0, -0.1308997), Vector3(-0.024682684, 0, -0.13856763), Vector3(-8.549648e-18, 0, -0.15707964)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Model/Hips/Torso/ArmL/ForearmL:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Model/Hips/Torso/ArmR/ForearmR:rotation")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0), Vector3(-0.2443461, 0, 0)]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Model/Hips/LegL:rotation")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0.05235988), Vector3(0, 0, 0.05235988), Vector3(0, 0, 0.05235988), Vector3(0, 0, 0.05235988), Vector3(0, 0, 0.05235988), Vector3(0, 0, 0.05235988), Vector3(0, 0, 0.05235988), Vector3(0, 0, 0.05235988), Vector3(0, 0, 0.05235988)]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Model/Hips/LegR:rotation")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, -0.05235988), Vector3(0, 0, -0.05235988), Vector3(0, 0, -0.05235988), Vector3(0, 0, -0.05235988), Vector3(0, 0, -0.05235988), Vector3(0, 0, -0.05235988), Vector3(0, 0, -0.05235988), Vector3(0, 0, -0.05235988), Vector3(0, 0, -0.05235988)]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Model/Hips/LegL/ShinL:rotation")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0)]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Model/Hips/LegR/ShinR:rotation")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_hnapm"]
+length = 0.46
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Hips:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.02875, 0.0575, 0.08625, 0.115, 0.14375, 0.1725, 0.20125, 0.23, 0.25875, 0.2875, 0.31625, 0.345, 0.37375, 0.4025, 0.43125, 0.46),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.7835598, 0), Vector3(0, 0.80451375, 0), Vector3(0, 0.8171685, 0), Vector3(0, 0.8195974, 0), Vector3(0, 0.81143075, 0), Vector3(0, 0.7939119, 0), Vector3(0, 0.76970774, 0), Vector3(0, 0.75749665, 0), Vector3(0, 0.7835598, 0), Vector3(0, 0.80451375, 0), Vector3(0, 0.8171685, 0), Vector3(0, 0.8195974, 0), Vector3(0, 0.81143075, 0), Vector3(0, 0.7939119, 0), Vector3(0, 0.76970774, 0), Vector3(0, 0.75749665, 0), Vector3(0, 0.7835598, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/Hips/Torso:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.02875, 0.0575, 0.08625, 0.115, 0.14375, 0.1725, 0.20125, 0.23, 0.25875, 0.2875, 0.31625, 0.345, 0.37375, 0.4025, 0.43125, 0.46),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.27925268, 0, 0), Vector3(0.27925268, 0.060111772, 0), Vector3(0.27925268, 0.11107207, 0), Vector3(0.27925268, 0.14512266, 0), Vector3(0.27925268, 0.15707964, 0), Vector3(0.27925268, 0.14512266, 0), Vector3(0.27925268, 0.11107207, 0), Vector3(0.27925268, 0.060111772, 0), Vector3(0.27925268, 1.9236707e-17, 0), Vector3(0.27925268, -0.060111772, 0), Vector3(0.27925268, -0.11107207, 0), Vector3(0.27925268, -0.14512266, 0), Vector3(0.27925268, -0.15707964, 0), Vector3(0.27925268, -0.14512266, 0), Vector3(0.27925268, -0.11107207, 0), Vector3(0.27925268, -0.060111772, 0), Vector3(0.27925268, -3.8473414e-17, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/Hips/Torso/Head:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.02875, 0.0575, 0.08625, 0.115, 0.14375, 0.1725, 0.20125, 0.23, 0.25875, 0.2875, 0.31625, 0.345, 0.37375, 0.4025, 0.43125, 0.46),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.19547687, 0, 0), Vector3(-0.19547687, -0.060111772, 0), Vector3(-0.19547687, -0.11107207, 0), Vector3(-0.19547687, -0.14512266, 0), Vector3(-0.19547687, -0.15707964, 0), Vector3(-0.19547687, -0.14512266, 0), Vector3(-0.19547687, -0.11107207, 0), Vector3(-0.19547687, -0.060111772, 0), Vector3(-0.19547687, -1.9236707e-17, 0), Vector3(-0.19547687, 0.060111772, 0), Vector3(-0.19547687, 0.11107207, 0), Vector3(-0.19547687, 0.14512266, 0), Vector3(-0.19547687, 0.15707964, 0), Vector3(-0.19547687, 0.14512266, 0), Vector3(-0.19547687, 0.11107207, 0), Vector3(-0.19547687, 0.060111772, 0), Vector3(-0.19547687, 3.8473414e-17, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Model/Hips/Torso/ArmL:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.02875, 0.0575, 0.08625, 0.115, 0.14375, 0.1725, 0.20125, 0.23, 0.25875, 0.2875, 0.31625, 0.345, 0.37375, 0.4025, 0.43125, 0.46),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0.13962634), Vector3(0.34731248, 0, 0.13962634), Vector3(0.64174974, 0, 0.13962634), Vector3(0.8384865, 0, 0.13962634), Vector3(0.9075712, 0, 0.13962634), Vector3(0.8384865, 0, 0.13962634), Vector3(0.64174974, 0, 0.13962634), Vector3(0.34731248, 0, 0.13962634), Vector3(1.1114541e-16, 0, 0.13962634), Vector3(-0.34731248, 0, 0.13962634), Vector3(-0.64174974, 0, 0.13962634), Vector3(-0.8384865, 0, 0.13962634), Vector3(-0.9075712, 0, 0.13962634), Vector3(-0.8384865, 0, 0.13962634), Vector3(-0.64174974, 0, 0.13962634), Vector3(-0.34731248, 0, 0.13962634), Vector3(-2.2229083e-16, 0, 0.13962634)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Model/Hips/Torso/ArmR:rotation")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.02875, 0.0575, 0.08625, 0.115, 0.14375, 0.1725, 0.20125, 0.23, 0.25875, 0.2875, 0.31625, 0.345, 0.37375, 0.4025, 0.43125, 0.46),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1.1114541e-16, 0, -0.13962634), Vector3(-0.34731248, 0, -0.13962634), Vector3(-0.64174974, 0, -0.13962634), Vector3(-0.8384865, 0, -0.13962634), Vector3(-0.9075712, 0, -0.13962634), Vector3(-0.8384865, 0, -0.13962634), Vector3(-0.64174974, 0, -0.13962634), Vector3(-0.34731248, 0, -0.13962634), Vector3(-2.2229083e-16, 0, -0.13962634), Vector3(0.34731248, 0, -0.13962634), Vector3(0.64174974, 0, -0.13962634), Vector3(0.8384865, 0, -0.13962634), Vector3(0.9075712, 0, -0.13962634), Vector3(0.8384865, 0, -0.13962634), Vector3(0.64174974, 0, -0.13962634), Vector3(0.34731248, 0, -0.13962634), Vector3(3.3343627e-16, 0, -0.13962634)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Model/Hips/Torso/ArmL/ForearmL:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.02875, 0.0575, 0.08625, 0.115, 0.14375, 0.1725, 0.20125, 0.23, 0.25875, 0.2875, 0.31625, 0.345, 0.37375, 0.4025, 0.43125, 0.46),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.516487, 0, 0), Vector3(-1.6184076, 0, 0), Vector3(-1.6865088, 0, 0), Vector3(-1.7104226, 0, 0), Vector3(-1.6865088, 0, 0), Vector3(-1.6184076, 0, 0), Vector3(-1.516487, 0, 0), Vector3(-1.3962634, 0, 0)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Model/Hips/Torso/ArmR/ForearmR:rotation")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.02875, 0.0575, 0.08625, 0.115, 0.14375, 0.1725, 0.20125, 0.23, 0.25875, 0.2875, 0.31625, 0.345, 0.37375, 0.4025, 0.43125, 0.46),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-1.3962634, 0, 0), Vector3(-1.516487, 0, 0), Vector3(-1.6184076, 0, 0), Vector3(-1.6865088, 0, 0), Vector3(-1.7104226, 0, 0), Vector3(-1.6865088, 0, 0), Vector3(-1.6184076, 0, 0), Vector3(-1.516487, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0), Vector3(-1.3962634, 0, 0)]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Model/Hips/LegL:rotation")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.02875, 0.0575, 0.08625, 0.115, 0.14375, 0.1725, 0.20125, 0.23, 0.25875, 0.2875, 0.31625, 0.345, 0.37375, 0.4025, 0.43125, 0.46),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.11170107, 0, 0), Vector3(-0.4723717, 0, 0), Vector3(-0.7781335, 0, 0), Vector3(-0.982437, 0, 0), Vector3(-1.0541788, 0, 0), Vector3(-0.982437, 0, 0), Vector3(-0.7781335, 0, 0), Vector3(-0.4723717, 0, 0), Vector3(-0.11170107, 0, 0), Vector3(0.24896957, 0, 0), Vector3(0.55473137, 0, 0), Vector3(0.7590349, 0, 0), Vector3(0.83077675, 0, 0), Vector3(0.7590349, 0, 0), Vector3(0.55473137, 0, 0), Vector3(0.24896957, 0, 0), Vector3(-0.11170107, 0, 0)]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Model/Hips/LegR:rotation")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.02875, 0.0575, 0.08625, 0.115, 0.14375, 0.1725, 0.20125, 0.23, 0.25875, 0.2875, 0.31625, 0.345, 0.37375, 0.4025, 0.43125, 0.46),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.11170107, 0, 0), Vector3(0.24896957, 0, 0), Vector3(0.55473137, 0, 0), Vector3(0.7590349, 0, 0), Vector3(0.83077675, 0, 0), Vector3(0.7590349, 0, 0), Vector3(0.55473137, 0, 0), Vector3(0.24896957, 0, 0), Vector3(-0.11170107, 0, 0), Vector3(-0.4723717, 0, 0), Vector3(-0.7781335, 0, 0), Vector3(-0.982437, 0, 0), Vector3(-1.0541788, 0, 0), Vector3(-0.982437, 0, 0), Vector3(-0.7781335, 0, 0), Vector3(-0.4723717, 0, 0), Vector3(-0.11170107, 0, 0)]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Model/Hips/LegL/ShinL:rotation")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.02875, 0.0575, 0.08625, 0.115, 0.14375, 0.1725, 0.20125, 0.23, 0.25875, 0.2875, 0.31625, 0.345, 0.37375, 0.4025, 0.43125, 0.46),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1.6406095, 0, 0), Vector3(1.4903903, 0, 0), Vector3(1.0835121, 0, 0), Vector3(0.54532695, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.54532695, 0, 0), Vector3(1.0835121, 0, 0), Vector3(1.4903903, 0, 0), Vector3(1.6406095, 0, 0)]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Model/Hips/LegR/ShinR:rotation")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 0.02875, 0.0575, 0.08625, 0.115, 0.14375, 0.1725, 0.20125, 0.23, 0.25875, 0.2875, 0.31625, 0.345, 0.37375, 0.4025, 0.43125, 0.46),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.54532695, 0, 0), Vector3(1.0835121, 0, 0), Vector3(1.4903903, 0, 0), Vector3(1.6406095, 0, 0), Vector3(1.4903903, 0, 0), Vector3(1.0835121, 0, 0), Vector3(0.54532695, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_14mng"]
+length = 0.62
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Hips:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.03875, 0.0775, 0.11625, 0.155, 0.19375, 0.2325, 0.27125, 0.31, 0.34875, 0.3875, 0.42625, 0.465, 0.50375, 0.5425, 0.58125, 0.62),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.80177987, 0), Vector3(0, 0.8122569, 0), Vector3(0, 0.81858426, 0), Vector3(0, 0.8197987, 0), Vector3(0, 0.8157154, 0), Vector3(0, 0.80695593, 0), Vector3(0, 0.79485387, 0), Vector3(0, 0.7887483, 0), Vector3(0, 0.80177987, 0), Vector3(0, 0.8122569, 0), Vector3(0, 0.81858426, 0), Vector3(0, 0.8197987, 0), Vector3(0, 0.8157154, 0), Vector3(0, 0.80695593, 0), Vector3(0, 0.79485387, 0), Vector3(0, 0.7887483, 0), Vector3(0, 0.80177987, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Model/Hips/Torso:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.03875, 0.0775, 0.11625, 0.155, 0.19375, 0.2325, 0.27125, 0.31, 0.34875, 0.3875, 0.42625, 0.465, 0.50375, 0.5425, 0.58125, 0.62),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0.060111772, 0), Vector3(0.10471976, 0.11107207, 0), Vector3(0.10471976, 0.14512266, 0), Vector3(0.10471976, 0.15707964, 0), Vector3(0.10471976, 0.14512266, 0), Vector3(0.10471976, 0.11107207, 0), Vector3(0.10471976, 0.060111772, 0), Vector3(0.10471976, 1.9236707e-17, 0), Vector3(0.10471976, -0.060111772, 0), Vector3(0.10471976, -0.11107207, 0), Vector3(0.10471976, -0.14512266, 0), Vector3(0.10471976, -0.15707964, 0), Vector3(0.10471976, -0.14512266, 0), Vector3(0.10471976, -0.11107207, 0), Vector3(0.10471976, -0.060111772, 0), Vector3(0.10471976, -3.8473414e-17, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Model/Hips/Torso/Head:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.03875, 0.0775, 0.11625, 0.155, 0.19375, 0.2325, 0.27125, 0.31, 0.34875, 0.3875, 0.42625, 0.465, 0.50375, 0.5425, 0.58125, 0.62),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.073303826, 0, 0), Vector3(-0.073303826, -0.060111772, 0), Vector3(-0.073303826, -0.11107207, 0), Vector3(-0.073303826, -0.14512266, 0), Vector3(-0.073303826, -0.15707964, 0), Vector3(-0.073303826, -0.14512266, 0), Vector3(-0.073303826, -0.11107207, 0), Vector3(-0.073303826, -0.060111772, 0), Vector3(-0.073303826, -1.9236707e-17, 0), Vector3(-0.073303826, 0.060111772, 0), Vector3(-0.073303826, 0.11107207, 0), Vector3(-0.073303826, 0.14512266, 0), Vector3(-0.073303826, 0.15707964, 0), Vector3(-0.073303826, 0.14512266, 0), Vector3(-0.073303826, 0.11107207, 0), Vector3(-0.073303826, 0.060111772, 0), Vector3(-0.073303826, 3.8473414e-17, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Model/Hips/Torso/ArmL:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.03875, 0.0775, 0.11625, 0.155, 0.19375, 0.2325, 0.27125, 0.31, 0.34875, 0.3875, 0.42625, 0.465, 0.50375, 0.5425, 0.58125, 0.62),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0.13962634), Vector3(0.20037258, 0, 0.13962634), Vector3(0.37024024, 0, 0.13962634), Vector3(0.48374218, 0, 0.13962634), Vector3(0.5235988, 0, 0.13962634), Vector3(0.48374218, 0, 0.13962634), Vector3(0.37024024, 0, 0.13962634), Vector3(0.20037258, 0, 0.13962634), Vector3(6.412236e-17, 0, 0.13962634), Vector3(-0.20037258, 0, 0.13962634), Vector3(-0.37024024, 0, 0.13962634), Vector3(-0.48374218, 0, 0.13962634), Vector3(-0.5235988, 0, 0.13962634), Vector3(-0.48374218, 0, 0.13962634), Vector3(-0.37024024, 0, 0.13962634), Vector3(-0.20037258, 0, 0.13962634), Vector3(-1.2824472e-16, 0, 0.13962634)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Model/Hips/Torso/ArmR:rotation")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.03875, 0.0775, 0.11625, 0.155, 0.19375, 0.2325, 0.27125, 0.31, 0.34875, 0.3875, 0.42625, 0.465, 0.50375, 0.5425, 0.58125, 0.62),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(6.412236e-17, 0, -0.13962634), Vector3(-0.20037258, 0, -0.13962634), Vector3(-0.37024024, 0, -0.13962634), Vector3(-0.48374218, 0, -0.13962634), Vector3(-0.5235988, 0, -0.13962634), Vector3(-0.48374218, 0, -0.13962634), Vector3(-0.37024024, 0, -0.13962634), Vector3(-0.20037258, 0, -0.13962634), Vector3(-1.2824472e-16, 0, -0.13962634), Vector3(0.20037258, 0, -0.13962634), Vector3(0.37024024, 0, -0.13962634), Vector3(0.48374218, 0, -0.13962634), Vector3(0.5235988, 0, -0.13962634), Vector3(0.48374218, 0, -0.13962634), Vector3(0.37024024, 0, -0.13962634), Vector3(0.20037258, 0, -0.13962634), Vector3(1.9236707e-16, 0, -0.13962634)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Model/Hips/Torso/ArmL/ForearmL:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.03875, 0.0775, 0.11625, 0.155, 0.19375, 0.2325, 0.27125, 0.31, 0.34875, 0.3875, 0.42625, 0.465, 0.50375, 0.5425, 0.58125, 0.62),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.55655587, 0, 0), Vector3(-0.6584765, 0, 0), Vector3(-0.72657764, 0, 0), Vector3(-0.75049156, 0, 0), Vector3(-0.72657764, 0, 0), Vector3(-0.6584765, 0, 0), Vector3(-0.55655587, 0, 0), Vector3(-0.43633232, 0, 0)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Model/Hips/Torso/ArmR/ForearmR:rotation")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.03875, 0.0775, 0.11625, 0.155, 0.19375, 0.2325, 0.27125, 0.31, 0.34875, 0.3875, 0.42625, 0.465, 0.50375, 0.5425, 0.58125, 0.62),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.43633232, 0, 0), Vector3(-0.55655587, 0, 0), Vector3(-0.6584765, 0, 0), Vector3(-0.72657764, 0, 0), Vector3(-0.75049156, 0, 0), Vector3(-0.72657764, 0, 0), Vector3(-0.6584765, 0, 0), Vector3(-0.55655587, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0), Vector3(-0.43633232, 0, 0)]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Model/Hips/LegL:rotation")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.03875, 0.0775, 0.11625, 0.155, 0.19375, 0.2325, 0.27125, 0.31, 0.34875, 0.3875, 0.42625, 0.465, 0.50375, 0.5425, 0.58125, 0.62),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.0418879, 0, 0), Vector3(-0.28233498, 0, 0), Vector3(-0.4861762, 0, 0), Vector3(-0.6223785, 0, 0), Vector3(-0.6702064, 0, 0), Vector3(-0.6223785, 0, 0), Vector3(-0.4861762, 0, 0), Vector3(-0.28233498, 0, 0), Vector3(-0.0418879, 0, 0), Vector3(0.1985592, 0, 0), Vector3(0.4024004, 0, 0), Vector3(0.5386027, 0, 0), Vector3(0.5864306, 0, 0), Vector3(0.5386027, 0, 0), Vector3(0.4024004, 0, 0), Vector3(0.1985592, 0, 0), Vector3(-0.0418879, 0, 0)]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Model/Hips/LegR:rotation")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.03875, 0.0775, 0.11625, 0.155, 0.19375, 0.2325, 0.27125, 0.31, 0.34875, 0.3875, 0.42625, 0.465, 0.50375, 0.5425, 0.58125, 0.62),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.0418879, 0, 0), Vector3(0.1985592, 0, 0), Vector3(0.4024004, 0, 0), Vector3(0.5386027, 0, 0), Vector3(0.5864306, 0, 0), Vector3(0.5386027, 0, 0), Vector3(0.4024004, 0, 0), Vector3(0.1985592, 0, 0), Vector3(-0.0418879, 0, 0), Vector3(-0.28233498, 0, 0), Vector3(-0.4861762, 0, 0), Vector3(-0.6223785, 0, 0), Vector3(-0.6702064, 0, 0), Vector3(-0.6223785, 0, 0), Vector3(-0.4861762, 0, 0), Vector3(-0.28233498, 0, 0), Vector3(-0.0418879, 0, 0)]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Model/Hips/LegL/ShinL:rotation")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.03875, 0.0775, 0.11625, 0.155, 0.19375, 0.2325, 0.27125, 0.31, 0.34875, 0.3875, 0.42625, 0.465, 0.50375, 0.5425, 0.58125, 0.62),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.9424778, 0, 0), Vector3(0.86054003, 0, 0), Vector3(0.6386065, 0, 0), Vector3(0.34505096, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.34505096, 0, 0), Vector3(0.6386065, 0, 0), Vector3(0.86054003, 0, 0), Vector3(0.9424778, 0, 0)]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Model/Hips/LegR/ShinR:rotation")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 0.03875, 0.0775, 0.11625, 0.155, 0.19375, 0.2325, 0.27125, 0.31, 0.34875, 0.3875, 0.42625, 0.465, 0.50375, 0.5425, 0.58125, 0.62),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.34505096, 0, 0), Vector3(0.6386065, 0, 0), Vector3(0.86054003, 0, 0), Vector3(0.9424778, 0, 0), Vector3(0.86054003, 0, 0), Vector3(0.6386065, 0, 0), Vector3(0.34505096, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_feku7"]
+_data = {
+&"idle": SubResource("Animation_j7l1l"),
+&"run": SubResource("Animation_hnapm"),
+&"walk": SubResource("Animation_14mng")
+}
+
+[node name="Personagem" type="Node3D" unique_id=1761219998]
+script = ExtResource("1_3iyst")
+
+[node name="Model" type="Node3D" parent="." unique_id=1213552897]
+
+[node name="Hips" type="MeshInstance3D" parent="Model" unique_id=1118490875]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.82, 0)
+mesh = ExtResource("2_1o3hm")
+
+[node name="Torso" type="MeshInstance3D" parent="Model/Hips" unique_id=2053000206]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+mesh = ExtResource("3_5lcfw")
+
+[node name="Head" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1147575804]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+mesh = ExtResource("4_g5buy")
+
+[node name="Olhos" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=546277119]
+mesh = ExtResource("5_ykhag")
+
+[node name="OlhosX" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1246114845]
+visible = false
+mesh = ExtResource("6_a7v1s")
+
+[node name="Fone" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=603381973]
+visible = false
+mesh = ExtResource("7_iku23")
+
+[node name="Aureola" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=199077644]
+visible = false
+mesh = ExtResource("8_aw1ma")
+
+[node name="Chapeu1" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1784081519]
+mesh = ExtResource("9_g4b8b")
+
+[node name="Chapeu2" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=239097227]
+visible = false
+mesh = ExtResource("10_rp5ic")
+
+[node name="Chapeu3" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1206160917]
+visible = false
+mesh = ExtResource("11_31lcx")
+
+[node name="Chapeu4" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=520563377]
+visible = false
+mesh = ExtResource("12_is3wa")
+
+[node name="Chapeu5" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=342645482]
+visible = false
+mesh = ExtResource("13_s5p2u")
+
+[node name="Chapeu6" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1182841174]
+visible = false
+mesh = ExtResource("14_4i6vg")
+
+[node name="Chapeu7" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=390903263]
+visible = false
+mesh = ExtResource("15_ooml0")
+
+[node name="Chapeu8" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=528456773]
+visible = false
+mesh = ExtResource("16_8x6ek")
+
+[node name="Chapeu9" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=985124677]
+visible = false
+mesh = ExtResource("17_bie5h")
+
+[node name="Chapeu10" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=502541189]
+visible = false
+mesh = ExtResource("18_pd6mj")
+
+[node name="Chapeu11" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=581374497]
+visible = false
+mesh = ExtResource("19_etcnn")
+
+[node name="Chapeu12" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1449225721]
+visible = false
+mesh = ExtResource("20_mrrld")
+
+[node name="Chapeu13" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=2076238665]
+visible = false
+mesh = ExtResource("21_1aux6")
+
+[node name="Chapeu14" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=159603951]
+visible = false
+mesh = ExtResource("22_2h036")
+
+[node name="Chapeu15" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=261358822]
+visible = false
+mesh = ExtResource("23_qtegd")
+
+[node name="Chapeu16" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=792752732]
+visible = false
+mesh = ExtResource("24_n7ea7")
+
+[node name="Chapeu17" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1426909381]
+visible = false
+mesh = ExtResource("25_g1jee")
+
+[node name="Chapeu18" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=438355883]
+visible = false
+mesh = ExtResource("26_mdv1p")
+
+[node name="Chapeu19" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=37195323]
+visible = false
+mesh = ExtResource("27_uebol")
+
+[node name="AsaL" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1011002013]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.38, -0.24)
+visible = false
+mesh = ExtResource("28_be60h")
+
+[node name="AsaR" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=2082478519]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.38, -0.24)
+visible = false
+mesh = ExtResource("29_44pxp")
+
+[node name="Roupa1" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1904190700]
+mesh = ExtResource("30_rtvxi")
+
+[node name="Roupa2" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=677871118]
+visible = false
+mesh = ExtResource("31_peaam")
+
+[node name="Roupa3" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=960634055]
+visible = false
+mesh = ExtResource("32_w1csv")
+
+[node name="Roupa4" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=235781443]
+visible = false
+mesh = ExtResource("33_5e2nj")
+
+[node name="Roupa5" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1643590163]
+visible = false
+mesh = ExtResource("34_7780s")
+
+[node name="Roupa6" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=398360433]
+visible = false
+mesh = ExtResource("35_dxicv")
+
+[node name="Roupa7" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1481871639]
+visible = false
+mesh = ExtResource("36_kot3m")
+
+[node name="Roupa8" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1658475518]
+visible = false
+mesh = ExtResource("37_mymnw")
+
+[node name="Roupa9" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1148546491]
+visible = false
+mesh = ExtResource("38_lw3jd")
+
+[node name="Roupa10" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1724732078]
+visible = false
+mesh = ExtResource("39_2rgsn")
+
+[node name="Roupa11" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=616215479]
+visible = false
+mesh = ExtResource("40_p8u4f")
+
+[node name="Roupa12" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=776797852]
+visible = false
+mesh = ExtResource("41_642cq")
+
+[node name="ArmL" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=797062850]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.33, 0.44, 0)
+mesh = ExtResource("42_6s1qq")
+
+[node name="ForearmL" type="MeshInstance3D" parent="Model/Hips/Torso/ArmL" unique_id=559668790]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.29, 0)
+mesh = ExtResource("43_rsyrm")
+
+[node name="ArmR" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=622714637]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.33, 0.44, 0)
+mesh = ExtResource("44_jbj7h")
+
+[node name="ForearmR" type="MeshInstance3D" parent="Model/Hips/Torso/ArmR" unique_id=968381687]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.29, 0)
+mesh = ExtResource("45_0ksv4")
+
+[node name="LegL" type="MeshInstance3D" parent="Model/Hips" unique_id=1521597487]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, -0.02, 0)
+mesh = ExtResource("46_f251p")
+
+[node name="ShinL" type="MeshInstance3D" parent="Model/Hips/LegL" unique_id=895991933]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
+mesh = ExtResource("47_vmati")
+
+[node name="LegR" type="MeshInstance3D" parent="Model/Hips" unique_id=1782228054]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, -0.02, 0)
+mesh = ExtResource("48_0d0n0")
+
+[node name="ShinR" type="MeshInstance3D" parent="Model/Hips/LegR" unique_id=285027278]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
+mesh = ExtResource("49_haig3")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=58516473]
+libraries/ = SubResource("AnimationLibrary_feku7")

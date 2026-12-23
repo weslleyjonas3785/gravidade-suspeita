@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://materials/personagem.gdshader" id="1_rskx4"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_rskx4")
+shader_parameter/cor = null
+shader_parameter/fantasma = null
+shader_parameter/choque = null

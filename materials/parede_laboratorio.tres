@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://materials/parede.gdshader" id="1_kyie5"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_kyie5")
+shader_parameter/upper_color = Color(0.6039216, 0.627451, 0.7372549, 1)
+shader_parameter/lower_color = Color(0.3372549, 0.3647059, 0.49411765, 1)
+shader_parameter/stripe_color = Color(0.27450982, 0.8784314, 0.7529412, 1)
+shader_parameter/height = 7.2

@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://materials/glow.gdshader" id="1_nwts5"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_nwts5")
+shader_parameter/energy = 1.5

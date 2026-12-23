@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://materials/piso.gdshader" id="1_d325d"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_d325d")
+shader_parameter/base_color = Color(0.42745098, 0.4509804, 0.5882353, 1)
+shader_parameter/tile = null
+shader_parameter/gloss = null

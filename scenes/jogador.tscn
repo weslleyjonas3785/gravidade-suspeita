@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/jogador.gd" id="1_g1ob3"]
+[ext_resource type="PackedScene" path="res://scenes/personagem.tscn" id="2_qcln2"]
+[ext_resource type="PackedScene" path="res://scenes/arma_gravidade.tscn" id="3_s760d"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_32758"]
+radius = 0.42
+height = 1.8
+
+[node name="Jogador" type="CharacterBody3D" unique_id=761417776]
+script = ExtResource("1_g1ob3")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1727519943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_32758")
+
+[node name="Personagem" parent="." unique_id=1761219998 instance=ExtResource("2_qcln2")]
+
+[node name="Arma" parent="." unique_id=1940308968 instance=ExtResource("3_s760d")]
+
+[node name="Passos" type="AudioStreamPlayer3D" parent="." unique_id=2016123321]
+unit_size = 8.0
+max_polyphony = 3

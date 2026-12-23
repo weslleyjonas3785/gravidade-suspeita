@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://materials/parede.gdshader" id="1_0fkxc"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_0fkxc")
+shader_parameter/upper_color = Color(0.41568628, 0.43529412, 0.59607846, 1)
+shader_parameter/lower_color = Color(0.20784314, 0.22745098, 0.3529412, 1)
+shader_parameter/stripe_color = Color(0.18431373, 0.76862746, 1, 1)
+shader_parameter/height = 7.2
