@@ -85,7 +85,9 @@ func entrar(texto: String) -> void:
 		var m := MALHA.new(); m.fechou.connect(func(q): if vez == _tentativa: _cair({4404: "Não existe sala com esse código.", 4403: "A sala está cheia.", 4001: "O dono da sala saiu e a sala foi fechada. Alguém precisa criar uma nova."}.get(q, "Não consegui chegar à sala. Confira a internet e o código."))); m.abrir("%s/sala/%s" % [servidor(), c]); multiplayer.multiplayer_peer = m; return
 	var ips := _abrir_codigo(c)
 	if ips.is_empty(): falhou.emit("Código inválido. Copie e cole o código inteiro."); return
-	for ip in ips: # primeiro na mesma rede, depois pela internet
+	# com VPN ligada aqui, tenta primeiro por ela; sem VPN, nem perde tempo com esse endereço
+	var minha := ip_vpn(); var pela_vpn := ips.filter(eh_vpn); var resto := ips.filter(func(x): return not eh_vpn(x)); ips = pela_vpn + resto if minha != "" else resto
+	for ip in ips: # depois na mesma rede e, por fim, pela internet
 		var p := ENetMultiplayerPeer.new()
 		if p.create_client(ip, PORTA) != OK: continue
 		_procurando = true; multiplayer.multiplayer_peer = p; var ate := Time.get_ticks_msec() + 5000
@@ -93,14 +95,15 @@ func entrar(texto: String) -> void:
 		if vez != _tentativa: return
 		if p.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED: _procurando = false; return
 		p.close()
-	_procurando = false; multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new(); falhou.emit("Não achei a sala. Ela está aberta? Se vocês estão em casas diferentes, a internet do anfitrião pode estar bloqueando.")
+	_procurando = false; multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new(); falhou.emit("Não achei a sala. Se vocês estão em casas diferentes, abram o arquivo \"JOGAR PELA VPN\" nos dois computadores e entrem na mesma rede." if minha == "" else "Não achei a sala. Confira se vocês estão na mesma rede da VPN e se a sala ainda está aberta.")
 
 
 # O código guarda o endereço do anfitrião na rede local e, se houver, na internet (5 bits por letra).
 const LETRAS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 func _fazer_codigo() -> void:
 	var b := []
-	for ip in [ip_local(), ip_externo]: if ip != "": for x in ip.split("."): b.append(int(x))
+	_vpn_no_codigo = ip_vpn()
+	for ip in [ip_local(), _vpn_no_codigo, ip_externo]: if ip != "": for x in ip.split("."): b.append(int(x))
 	b.append(b.reduce(func(a, x): return (a * 7 + x) % 256, 31)); var acc := 0; var n := 0; codigo = ""
 	for x in b:
 		acc = (acc << 8) | x; n += 8
@@ -114,7 +117,7 @@ func _abrir_codigo(c: String) -> Array:
 	for x in c:
 		acc = (acc << 5) | LETRAS.find(x); n += 5
 		if n >= 8: n -= 8; b.append((acc >> n) & 255); acc &= (1 << n) - 1
-	if not b.size() in [5, 9]: return []
+	if not b.size() in [5, 9, 13]: return []
 	var soma: int = b.pop_back()
 	if b.reduce(func(a, x): return (a * 7 + x) % 256, 31) != soma: return []
 	var r := []
@@ -173,12 +176,30 @@ func _exit_tree() -> void:
 	if _fio and _fio.is_started(): _fio.wait_to_finish()
 
 
+## Endereço que uma VPN de jogos dá a este computador (Radmin 26.x, Hamachi 25.x, Tailscale 100.64-127.x), ou "".
+static func eh_vpn(ip: String) -> bool:
+	var q := ip.split(".")
+	return q.size() == 4 and (q[0] == "26" or q[0] == "25" or (q[0] == "100" and int(q[1]) in range(64, 128)))
+
+func ip_vpn() -> String:
+	for ip in IP.get_local_addresses(): if eh_vpn(ip): return ip
+	return ""
+
 func ip_local() -> String:
 	for ip in IP.get_local_addresses():
 		if ip.begins_with("192.168.") or ip.begins_with("10."): return ip
 	for ip in IP.get_local_addresses():
-		if ip.count(".") == 3 and not ip.begins_with("127.") and not ip.begins_with("169.254."): return ip
+		if ip.count(".") == 3 and not ip.begins_with("127.") and not ip.begins_with("169.254.") and not eh_vpn(ip): return ip
 	return "127.0.0.1"
+
+## Se a VPN ligar ou desligar com a sala aberta, o código é refeito sozinho.
+var _vpn_no_codigo := ""
+var _olhar_vpn := 0.0
+func _process(d: float) -> void:
+	_olhar_vpn += d
+	if _olhar_vpn < 3.0: return
+	_olhar_vpn = 0.0
+	if codigo != "" and not em_partida and servidor() == "" and anfitriao() and ip_vpn() != _vpn_no_codigo: _fazer_codigo()
 
 # ---------- lista de jogadores (só o anfitrião altera) ----------
 func _limpar(d: Dictionary) -> Dictionary:
@@ -201,7 +222,8 @@ func aviso_rede() -> String:
 	if not anfitriao() or servidor() != "" or codigo == "": return ""
 	var p := ip_externo.split("."); var fechado := p.size() != 4
 	if not fechado: fechado = p[0] == "10" or (p[0] == "192" and p[1] == "168") or (p[0] == "172" and int(p[1]) in range(16, 32)) or (p[0] == "100" and int(p[1]) in range(64, 128))
-	return "Atenção: sua internet não abriu a porta %d. Por enquanto só entra quem está na mesma rede que você." % PORTA if fechado else "Sala aberta para a internet!"
+	if _vpn_no_codigo != "": return "VPN ligada! Quem estiver na mesma rede da VPN entra com este código."
+	return "Para amigos de outra casa entrarem, abra o arquivo \"JOGAR PELA VPN\". Sem isso, só entra quem está na mesma rede." if fechado else "Sala aberta para a internet!"
 
 ## Fechar a janela também avisa os outros na hora.
 func _notification(o: int) -> void:
