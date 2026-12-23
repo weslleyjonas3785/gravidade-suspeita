@@ -8,9 +8,9 @@ Jogo multiplayer 3D de 4 a 10 pessoas feito em Godot 4.7. A usina trancou, há u
 3. Aperte play: o jogo começa na tela de criar sala.
 
 ## Como jogar com amigos
-Quem cria a sala é o servidor. Copie o código da sala de espera e mande para os amigos, que entram em "Entrar na sala".
+Quem cria a sala é o servidor. Em **ENTRAR NA SALA / LAN**, as salas da mesma rede aparecem sozinhas: é só clicar. Se não aparecer, cole o código da sala ou o IP do Radmin do dono.
 
-**Em casas diferentes:** cada um clica em **LIGAR VPN** dentro do jogo (nas telas de criar e de entrar na sala; na sala de espera, tecla V). O jogo ajuda a instalar o Radmin VPN, que é grátis, e mostra os passos para todos entrarem na mesma rede.
+**Em casas diferentes:** todos clicam em **LIGAR VPN** dentro do jogo e entram na mesma rede do Radmin VPN (grátis). O botão também libera o jogo no Firewall do Windows (UDP 24870 a 24872, só para a VPN e a rede de casa).
 
 Todos precisam estar na mesma versão do jogo.
 

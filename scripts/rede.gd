@@ -6,6 +6,7 @@ signal falhou(msg: String)
 signal chat_recebido(id: int, texto: String)
 
 const MALHA := preload("res://scripts/malha.gd")
+const VPN := preload("res://scripts/vpn.gd")
 const PORTA := 24870
 const MINIMO := 4
 const MAXIMO := 10
@@ -60,7 +61,7 @@ func criar() -> bool:
 	var p := ENetMultiplayerPeer.new()
 	if p.create_server(PORTA, MAXIMO - 1) != OK:
 		falhou.emit("Não consegui abrir a sala. Já existe uma aberta neste computador?"); return false
-	multiplayer.multiplayer_peer = p; _incluir(1, meus_dados()); _abrir_porta(PORTA)
+	multiplayer.multiplayer_peer = p; _incluir(1, meus_dados()); _abrir_porta(PORTA); Procura.servir(); VPN.checar()
 	return true
 
 
@@ -83,19 +84,36 @@ func entrar(texto: String) -> void:
 	for x in texto.to_upper(): if x in "ABCDEFGHJKLMNPQRSTUVWXYZ23456789": c += x
 	if servidor() != "" and c.length() == 6:
 		var m := MALHA.new(); m.fechou.connect(func(q): if vez == _tentativa: _cair({4404: "Não existe sala com esse código.", 4403: "A sala está cheia.", 4001: "O dono da sala saiu e a sala foi fechada. Alguém precisa criar uma nova."}.get(q, "Não consegui chegar à sala. Confira a internet e o código."))); m.abrir("%s/sala/%s" % [servidor(), c]); multiplayer.multiplayer_peer = m; return
-	var ips := _abrir_codigo(c)
+	# também aceita o endereço direto (o IP que aparece no Radmin do amigo)
+	var direto := RegEx.create_from_string("^\\s*(\\d{1,3}(\\.\\d{1,3}){3})\\s*$").search(texto)
+	var ips := [direto.get_string(1)] if direto else _abrir_codigo(c)
 	if ips.is_empty(): falhou.emit("Código inválido. Copie e cole o código inteiro."); return
-	# com VPN ligada aqui, tenta primeiro por ela; sem VPN, nem perde tempo com esse endereço
-	var minha := ip_vpn(); var pela_vpn := ips.filter(eh_vpn); var resto := ips.filter(func(x): return not eh_vpn(x)); ips = pela_vpn + resto if minha != "" else resto
-	for ip in ips: # depois na mesma rede e, por fim, pela internet
-		var p := ENetMultiplayerPeer.new()
-		if p.create_client(ip, PORTA) != OK: continue
-		_procurando = true; multiplayer.multiplayer_peer = p; var ate := Time.get_ticks_msec() + 5000
-		while p.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTING and Time.get_ticks_msec() < ate: await get_tree().process_frame
+	# com VPN ligada aqui, tenta primeiro por ela
+	if not direto: ips = ips.filter(eh_vpn) + ips.filter(func(x): return not eh_vpn(x)) if ip_vpn() != "" else ips.filter(func(x): return not eh_vpn(x))
+	for ip in ips:
+		if await _tentar(ip, vez): return
 		if vez != _tentativa: return
-		if p.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED: _procurando = false; return
-		p.close()
-	_procurando = false; multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new(); falhou.emit("Não achei a sala. Se vocês estão em casas diferentes, cliquem em LIGAR VPN nos dois computadores e entrem na mesma rede." if minha == "" else "Não achei a sala. Confira se vocês estão na mesma rede da VPN e se a sala ainda está aberta.")
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	falhou.emit("Não achei a sala. Se vocês estão em casas diferentes, os dois precisam clicar em LIGAR VPN e estar na mesma rede do Radmin." if ip_vpn() == "" else "Não consegui entrar. No PC do dono da sala, clique em LIGAR VPN para liberar o jogo no Windows, e confira se vocês estão na mesma rede do Radmin.")
+
+## Entra numa sala da lista (endereço já conhecido).
+func entrar_ip(ip: String) -> void:
+	_uniforme(); _tentativa += 1; var vez := _tentativa
+	if Guarda.motivo_bloqueio() != "": falhou.emit(Guarda.motivo_bloqueio()); return
+	if await _tentar(ip, vez) or vez != _tentativa: return
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new(); falhou.emit("A sala apareceu, mas não deixou entrar. Peça ao dono para clicar em LIGAR VPN e liberar o jogo no Windows.")
+
+func _tentar(ip: String, vez: int) -> bool:
+	var p := ENetMultiplayerPeer.new()
+	if p.create_client(ip, PORTA) != OK: return false
+	_procurando = true; multiplayer.multiplayer_peer = p; var ate := Time.get_ticks_msec() + 8000
+	while p.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTING and Time.get_ticks_msec() < ate: await get_tree().process_frame
+	if vez != _tentativa: return false
+	_procurando = false
+	if p.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED: return true
+	p.close(); return false
+
+func versao() -> String: return str(ProjectSettings.get_setting("application/config/version", ""))
 
 
 # O código guarda o endereço do anfitrião na rede local e, se houver, na internet (5 bits por letra).
@@ -141,7 +159,7 @@ func convite() -> String: return "Vem jogar Gravidade Suspeita comigo! Clique em
 
 
 func sair() -> void:
-	_tentativa += 1
+	_tentativa += 1; Procura.parar()
 	if conectado(): multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	jogadores = {}; em_partida = false; codigo = ""
@@ -195,11 +213,15 @@ func ip_local() -> String:
 ## Se a VPN ligar ou desligar com a sala aberta, o código é refeito sozinho.
 var _vpn_no_codigo := ""
 var _olhar_vpn := 0.0
+var _bloq := false
 func _process(d: float) -> void:
 	_olhar_vpn += d
 	if _olhar_vpn < 3.0: return
 	_olhar_vpn = 0.0
-	if codigo != "" and not em_partida and servidor() == "" and anfitriao() and ip_vpn() != _vpn_no_codigo: _fazer_codigo()
+	if codigo == "" or em_partida or servidor() != "" or not anfitriao(): return
+	if ip_vpn() != _vpn_no_codigo: _fazer_codigo()
+	if VPN.bloqueado != _bloq: _bloq = VPN.bloqueado; lista_mudou.emit()
+	if VPN.bloqueado: VPN.checar()
 
 # ---------- lista de jogadores (só o anfitrião altera) ----------
 func _limpar(d: Dictionary) -> Dictionary:
@@ -222,7 +244,8 @@ func aviso_rede() -> String:
 	if not anfitriao() or servidor() != "" or codigo == "": return ""
 	var p := ip_externo.split("."); var fechado := p.size() != 4
 	if not fechado: fechado = p[0] == "10" or (p[0] == "192" and p[1] == "168") or (p[0] == "172" and int(p[1]) in range(16, 32)) or (p[0] == "100" and int(p[1]) in range(64, 128))
-	if _vpn_no_codigo != "": return "VPN ligada! Quem estiver na mesma rede da VPN entra com este código."
+	if VPN.bloqueado: return "O Windows pode estar bloqueando seus amigos. Aperte [V] para liberar o jogo."
+	if _vpn_no_codigo != "": return "VPN ligada! Seus amigos veem esta sala em ENTRAR NA SALA / LAN. Seu endereço: %s" % _vpn_no_codigo
 	return "Amigos de outra casa? Aperte [V] para ligar a VPN. Sem ela, só entra quem está na mesma rede." if fechado else "Sala aberta para a internet!"
 
 ## Fechar a janela também avisa os outros na hora.
