@@ -18,6 +18,7 @@ func _ready() -> void:
 		var b: Node3D = load("res://scenes/personagem.tscn").instantiate(); add_child(b); b.position = Vector3(1.9 + i * 1.15, 0, 2.6 - absf(i - 1.5) * 0.5); b.rotation.y = -0.25 - i * 0.08; b.aplicar({"cor": [eu.cor, 1, 3, 5][i], "chapeu": [eu.chapeu, 4, 3, 8][i], "roupa": [eu.roupa, 3, 2, 5][i]})
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; Som.musica("sala"); Rede.falhou.connect(func(m): _aviso(m)); Rede.lista_mudou.connect(_entrou); Procura.mudou.connect(_listar)
 	var c := CanvasLayer.new(); add_child(c); _ui = Control.new(); _ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _ui.theme = T.tema(); c.add_child(_ui)
+	var ver := T.rotulo("versão " + Rede.versao(), 18, Color(1, 1, 1, 0.75)); _ui.add_child(ver); ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
 	var p := PanelContainer.new(); p.position = Vector2(80, 14); p.custom_minimum_size = Vector2(560, 0); _ui.add_child(p); var v := T.coluna(14); p.add_child(v)
 	v.add_child(T.rotulo("GRAVIDADE", 60, T.LINHA, true)); v.add_child(T.rotulo("SUSPEITA", 46, T.VERMELHO, true))
 	_cx = T.coluna(12); v.add_child(_cx); _msg = T.rotulo("", 18, T.VERMELHO, true); _msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _msg.custom_minimum_size.x = 500; v.add_child(_msg)

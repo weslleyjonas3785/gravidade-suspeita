@@ -1,1 +1,3 @@
 *.bat -text
+*.pck binary
+*.exe binary

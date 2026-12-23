@@ -2,7 +2,12 @@
 
 Jogo multiplayer 3D de 4 a 10 pessoas feito em Godot 4.7. A usina trancou, há um sabotador entre os funcionários, e cada um tem uma arma de gravidade.
 
-## Como abrir
+## Baixar e jogar (Windows)
+**[Baixar o instalador](https://github.com/weslleyjonas3785/gravidade-suspeita/raw/main/INSTALADOR/Instalar-Gravidade-Suspeita.exe)**
+
+Depois de instalado, o jogo se atualiza sozinho ao abrir.
+
+## Abrir o projeto no Godot
 1. Baixe o projeto (Code > Download ZIP) e extraia.
 2. No Godot 4.7, clique em Importar e escolha o `project.godot`.
 3. Aperte play: o jogo começa na tela de criar sala.
@@ -19,4 +24,5 @@ Todos precisam estar na mesma versão do jogo.
 - `scenes/`, `moveis/`, `meshes/`, `materials/`, `sons/`: cenas, modelos e sons
 - `dados/`: mapa e posições das tasks
 - `tools/`: programas que geram o mapa, os móveis e os personagens
+- `INSTALADOR/` e `atualizacao/`: instalador e pacote da atualização automática
 - `servidor/`: servidor de salas opcional (Cloudflare), desligado
