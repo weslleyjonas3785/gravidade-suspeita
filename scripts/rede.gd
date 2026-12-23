@@ -45,7 +45,7 @@ func anfitriao() -> bool:
 
 func meus_dados() -> Dictionary:
 	var j: Dictionary = Config.dados.jogador
-	return {"nome": j.nome, "cor": j.cor, "chapeu": j.chapeu, "roupa": j.roupa}
+	return {"nome": j.nome, "cor": j.cor, "chapeu": j.chapeu, "roupa": j.roupa, "versao": ProjectSettings.get_setting("application/config/version", ""), "aparelho": Guarda.aparelho()}
 
 
 ## Endereço do servidor de salas (dados/servidor.txt). Vazio = conexão direta entre os jogadores.
@@ -54,7 +54,8 @@ func servidor() -> String:
 
 
 func criar() -> bool:
-	codigo = ""; regras = Config.dados.regras.merged(Config.FIXAS); jogadores = {}; em_partida = false; _uniforme()
+	codigo = ""; regras = Config.dados.regras.merged(Config.FIXAS); jogadores = {}; em_partida = false; _uniforme(); Guarda.limpar()
+	if Guarda.motivo_bloqueio() != "": falhou.emit(Guarda.motivo_bloqueio()); return false
 	if servidor() != "": return await _criar_online()
 	var p := ENetMultiplayerPeer.new()
 	if p.create_server(PORTA, MAXIMO - 1) != OK:
@@ -78,6 +79,7 @@ func _criar_online() -> bool:
 ## Entra na sala pelo código que o amigo mandou.
 func entrar(texto: String) -> void:
 	_uniforme(); var c := ""; _tentativa += 1; var vez := _tentativa
+	if Guarda.motivo_bloqueio() != "": falhou.emit(Guarda.motivo_bloqueio()); return
 	for x in texto.to_upper(): if x in "ABCDEFGHJKLMNPQRSTUVWXYZ23456789": c += x
 	if servidor() != "" and c.length() == 6:
 		var m := MALHA.new(); m.fechou.connect(func(q): if vez == _tentativa: _cair({4404: "Não existe sala com esse código.", 4403: "A sala está cheia.", 4001: "O dono da sala saiu e a sala foi fechada. Alguém precisa criar uma nova."}.get(q, "Não consegui chegar à sala. Confira a internet e o código."))); m.abrir("%s/sala/%s" % [servidor(), c]); multiplayer.multiplayer_peer = m; return
@@ -218,6 +220,9 @@ func _espalhar() -> void:
 func _registrar(d: Dictionary) -> void:
 	if not multiplayer.is_server(): return
 	var id := multiplayer.get_remote_sender_id()
+	if Guarda.banidos.has(id) or Guarda.banidos.has(str(d.get("aparelho", "-"))): _recusado.rpc_id(id, "Você foi removido desta sala."); return
+	if str(d.get("versao", "")) != str(ProjectSettings.get_setting("application/config/version", "")): _recusado.rpc_id(id, "Sua versão do jogo é diferente da do dono da sala. Usem o mesmo instalador."); return
+	Guarda.aparelhos[id] = str(d.get("aparelho", "-"))
 	if not jogadores.has(id) and (em_partida or jogadores.size() >= MAXIMO):
 		_recusado.rpc_id(id, "A partida já começou." if em_partida else "A sala está cheia."); return
 	_incluir(id, d)
@@ -306,6 +311,7 @@ func estado(id: int, p: Vector3, y: float, v: Vector3, chao: bool, raio: bool, p
 	var de := multiplayer.get_remote_sender_id()
 	if de != id and not (de == 1 and jogadores.has(id) and jogadores[id].bot): return
 	var c := get_tree().current_scene; var j = c.jogador(id) if c and c.has_method("jogador") else null
+	if anfitriao() and de == id and em_partida and j and j.vivo and j.no_duto < 0 and j.assento < 0: Guarda.andou(id, p)
 	if j: j.estado(p, y, v, chao, raio, pt)
 
 # ---------- chat escrito ----------

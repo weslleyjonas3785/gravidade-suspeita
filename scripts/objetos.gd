@@ -11,6 +11,7 @@ var lista: Array = []
 var partida: Node
 var _t := 0.0
 var _parados := {}
+var _desde := {}           # quando cada um começou a segurar
 
 
 func iniciar(p: Node, raiz: Node) -> void:
@@ -27,7 +28,7 @@ func pegar(id: int, i: int) -> bool:
 	var j: Node3D = partida.jogador(id); var o: Node3D = lista[i]
 	if j == null or not j.vivo or j.atordoado or o.em_cima(j.global_position) or o.centro().distance_to(j.global_position) > 20.0: return false
 	if not o.pesado and not o.seguro_por.is_empty() and not o.seguro_por.has(id): return false
-	soltar(id); o.seguro_por[id] = o.centro(); o.ultimo_dono = id; _mudou(o); return true
+	soltar(id); _desde[id] = Time.get_ticks_msec(); o.seguro_por[id] = o.centro(); o.ultimo_dono = id; _mudou(o); return true
 
 
 func mover(id: int, p: Vector3) -> void:
@@ -97,6 +98,7 @@ func _physics_process(delta: float) -> void:
 	if not Rede.anfitriao() or lista.is_empty(): return
 	var vivos: Array = partida.vivos_nos()
 	for o in lista:
+		for id in o.seguro_por.keys(): if partida.jogs.has(id) and not partida.jogs[id].bot and Time.get_ticks_msec() - _desde.get(id, 0) > 12000: soltar(id) # a carga não dura mais que isso
 		if o.seguro_por.size() > 0: _levitar(o, delta, vivos)
 		if not o.sleeping and o.rapidez > 4.5: _acertar(o, vivos)
 		if o.global_position.y < -3.0: o.global_position.y = 1.0; o.linear_velocity = Vector3.ZERO

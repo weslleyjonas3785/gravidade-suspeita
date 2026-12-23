@@ -70,6 +70,7 @@ func atualizar_info(d: Dictionary) -> void:
 
 func posicionar(p: Vector3, y: float) -> void:
 	global_position = p; rotation.y = y; velocity = Vector3.ZERO; _ant = p; _cur = p; _rede_pos = p; _rede_yaw = y; _apoio = null
+	if Rede.anfitriao(): Guarda.soltar(id)
 
 
 func posicao_visual() -> Vector3:

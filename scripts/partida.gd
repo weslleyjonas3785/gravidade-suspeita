@@ -82,6 +82,7 @@ var fotos: Node
 var em_cena := false
 var cabos := {}            # jogador -> cabo que está puxando
 var _chao: Node3D
+var _sombras := []
 var semente := 1
 var _agua := {}
 var _lanterna: OmniLight3D
@@ -89,6 +90,7 @@ var _luzes := []
 var _pausa: Control
 
 var h_sabs := []
+var h_aberta := {}          # painel que cada um abriu, e quando
 var h_armadilha := {}
 var h_matar := {}
 var h_sabotar := 0.0
@@ -189,6 +191,9 @@ func _montar() -> void:
 		var b := StaticBody3D.new(); b.position = p; b.rotation.y = atan2(d.x, d.z); b.collision_layer = 0; b.visible = false; add_child(b)
 		var c := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(5.8, 4.4, 0.3); c.shape = bx; c.position.y = 2.1; b.add_child(c)
 		var mi := MeshInstance3D.new(); var qd := QuadMesh.new(); qd.size = Vector2(5.0, 4.1); mi.mesh = qd; mi.position.y = 2.05; var mt := ShaderMaterial.new(); mt.shader = sh; mi.material_override = mt; b.add_child(mi); _el("p%d" % i, "porta", p, o.sala, b, 3.4)
+		# sombra que esconde a sala de quem está fora dela
+		var so := MeshInstance3D.new(); var sq := QuadMesh.new(); sq.size = Vector2(6.4, 6.0); so.mesh = sq; var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.cull_mode = BaseMaterial3D.CULL_DISABLED; sm.albedo_color = Color(0.01, 0.012, 0.03, 0.0); sm.render_priority = 20; sm.disable_fog = true
+		so.material_override = sm; so.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; so.position = p + Vector3.UP * 2.9; so.rotation.y = atan2(d.x, d.z); so.visible = false; add_child(so); _sombras.append({"no": so, "sala": o.sala, "p": p, "a": 0.0})
 	_el("botao", "botao", Vector3(mapa.salas.SalaCentral.centro[0], 0, _cz()), "SalaCentral", null, 6.2)
 
 
@@ -259,7 +264,7 @@ func _process(delta: float) -> void:
 	if fase == "jogo": tempo = maxf(tempo - delta, 0.0)
 	recarga_matar = maxf(recarga_matar - (delta if fase == "jogo" else 0.0), 0.0); recarga_sab = maxf(recarga_sab - (delta if fase == "jogo" else 0.0), 0.0)
 	for t in emergs: emergs[t].resta = maxf(emergs[t].resta - (delta if fase == "jogo" else 0.0), 0.0)
-	_visual_emerg(delta)
+	_visual_emerg(delta); _escurecer(delta)
 	if j == null: return
 	if j.no_duto >= 0 and fase == "jogo" and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE # para clicar nas setas
 	var ocupado: bool = minijogo != null or _pausa != null or hud.chat.escrevendo
@@ -434,7 +439,11 @@ func _pedir(f: String, args: Array) -> void:
 @rpc("any_peer", "reliable")
 func _pedido(f: String, args: Array) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if Rede.anfitriao() and f in PEDIDOS and jogs.has(id) and args.size() == get_method_argument_count(f) - 1: callv(f, [id] + args)
+	if not Rede.anfitriao(): return
+	# coisas que o jogo normal nunca pede
+	if not f in PEDIDOS: Guarda.expulsar(id, "comando que não existe no jogo"); return
+	if f in ["h_mata", "h_sabota", "h_duto"] and h_sabs.size() > 0 and not id in h_sabs: Guarda.expulsar(id, "tentar agir como sabotador sem ser"); return
+	if f in PEDIDOS and jogs.has(id) and args.size() == get_method_argument_count(f) - 1: callv(f, [id] + args)
 
 func _perto(id: int, el: String, folga := 2.5) -> bool:
 	return els.has(el) and jogs.has(id) and jogs[id].global_position.distance_to(els[el].pos) < els[el].alcance + folga
@@ -458,7 +467,7 @@ func h_segurou(id: int, el: String) -> void:
 			var t := coop_de(el)
 			if t.is_empty(): return
 			if Time.get_ticks_msec() > jogs[id].carona_ate: _recado(id, "Travada! Você precisa subir com a ajuda de alguém"); return
-			_feita.rpc(t.i, false); _progresso(); _verificar()
+			_feita.rpc(t.i); _progresso(); _verificar()
 
 func h_abrir(id: int, el: String) -> void:
 	if fase != "jogo" or not _perto(id, el): return
@@ -467,15 +476,20 @@ func h_abrir(id: int, el: String) -> void:
 	for t in tarefas:
 		if t.dono == id and t.el == el and not t.feita and t.tipo in PUXAR: _cabo.rpc(id, el, t.tipo, not cabos.has(id)); return
 	if jogs[id].bot: return
+	h_aberta[id] = {"el": el, "t": Time.get_ticks_msec()}
 	if id == 1: _pode_abrir(el)
 	else: _pode_abrir.rpc_id(id, el)
 
 func h_concluir(id: int, i: int) -> void:
 	if fase != "jogo" or i < 0 or i >= tarefas.size() or tarefas[i].dono != id or tarefas[i].feita or tarefas[i].tipo in PUXAR: return
+	if not jogs[id].bot and id != 1: # só vale se abriu o painel, ficou o tempo mínimo e está perto
+		var a: Dictionary = h_aberta.get(id, {}); var el: String = tarefas[i].el
+		if a.get("el", "") != el or Time.get_ticks_msec() - a.t < (4000 if tarefas[i].tipo == "chao" else 1000) or not _perto(id, el, 5.0): Guarda.falta(id, "concluir task sem fazer", 2); return
+		h_aberta.erase(id)
 	_conclui(id, i)
 
 func _conclui(id: int, i: int) -> void:
-	_feita.rpc(i, id in h_sabs); _progresso(); _verificar()
+	_feita.rpc(i); _progresso(); _verificar()
 
 ## Chegou ao outro lado e encaixou: o cabo some e a task conta.
 func h_liga(id: int) -> void:
@@ -499,7 +513,7 @@ func _ligou(el: String, tp: String) -> void:
 
 func h_labirinto(id: int) -> void:
 	var t := coop_de("teclado")
-	if fase == "jogo" and _perto(id, "teclado") and jogs[id].vivo and not t.is_empty(): _feita.rpc(t.i, false); _progresso(); _verificar()
+	if fase == "jogo" and _perto(id, "teclado") and jogs[id].vivo and not t.is_empty(): _feita.rpc(t.i); _progresso(); _verificar()
 
 ## Labirinto em dupla: quem vê o mapa manda setas; quem anda manda onde está.
 func h_seta(id: int, d: int) -> void: if fase == "jogo" and _perto(id, "visor") and jogs[id].vivo: _seta.rpc(clampi(d, 0, 3))
@@ -524,7 +538,7 @@ func _recado(id: int, txt: String) -> void:
 func _recebe(txt: String) -> void: hud.aviso(txt, T.AMARELO); Som.tocar("erro")
 
 @rpc("authority", "call_local", "reliable")
-func _feita(i: int, _falsa: bool) -> void:
+func _feita(i: int) -> void:
 	tarefas[i].feita = true; var t: Dictionary = tarefas[i]; var minha: bool = t.dono == Rede.meu_id()
 	if minha or t.dono == 0: Som.tocar("tarefa_ok"); hud.aviso(("EQUIPE: " if t.dono == 0 else "") + NOMES[t.tipo] + " - CONCLUÍDA!", T.VERDE)
 	_marcar_zonas()
@@ -601,7 +615,7 @@ func _grupos(delta: float) -> void:
 
 func _coop_ok(el: String) -> void:
 	var t := coop_de(el)
-	if not t.is_empty(): _feita.rpc(t.i, false); _progresso(); _verificar()
+	if not t.is_empty(): _feita.rpc(t.i); _progresso(); _verificar()
 
 func _entregas() -> void:
 	for t in tarefas:
@@ -609,7 +623,7 @@ func _entregas() -> void:
 		for o in objetos.lista:
 			if o.seguro_por.size() > 0 or o.rapidez > 0.6 or not o.pesado: continue
 			var d: Vector3 = o.global_position - els[t.el].pos
-			if absf(d.x) < 1.5 and absf(d.z) < 1.5: _feita.rpc(t.i, t.dono in h_sabs); _progresso(); _verificar(); break
+			if absf(d.x) < 1.5 and absf(d.z) < 1.5: _feita.rpc(t.i); _progresso(); _verificar(); break
 
 # ================= atordoar, choque, morte =================
 func atordoar(id: int, seg: float, imp: Vector3) -> void:
@@ -643,15 +657,20 @@ func raios(p: Vector3, seg: float, raio := 1.0) -> void:
 func h_mata(id: int, v: int) -> void:
 	if fase != "jogo" or not id in h_sabs or v in h_sabs or not jogs.has(v) or not jogs[id].vivo or not jogs[v].vivo or h_matar[id] > 0.0 or jogs[id].atordoado or jogs[id].no_duto >= 0: return
 	if jogs[id].global_position.distance_to(jogs[v].global_position) > 3.6: return
-	h_matar[id] = Rede.regras.recarga_matar; objetos.soltar(v); _morreu.rpc(v, id); _checar_altas(); _progresso(); _verificar()
+	h_matar[id] = Rede.regras.recarga_matar; objetos.soltar(v); _morreu.rpc(v)
+	if id == 1: _matou()
+	elif not jogs[id].bot: _matou.rpc_id(id)
+	if bots: bots.viu_morte(v, id)
+	_checar_altas(); _progresso(); _verificar()
 
 @rpc("authority", "call_local", "reliable")
-func _morreu(v: int, quem: int) -> void:
+func _matou() -> void: recarga_matar = Rede.regras.recarga_matar
+## Ninguém recebe quem matou: nem um programa espião descobre.
+@rpc("authority", "call_local", "reliable")
+func _morreu(v: int) -> void:
 	var j := jogador(v); var c: Node3D = PERS.instantiate(); add_child(c); c.global_position = Vector3(j.global_position.x, maxf(j.global_position.y, 0.02), j.global_position.z); c.rotation.y = j.rotation.y; c.aplicar(j.info); c.deitar_morto(); corpos[v] = c; _el("corpo%d" % v, "corpo", c.global_position, "", c, 3.2)
 	Som.tocar_em(self, c.global_position, "morte", 0.0, 14.0); raios(c.global_position + Vector3.UP * 0.7, 0.6)
 	_vira_fantasma(v)
-	if bots: bots.viu_morte(v, quem)
-	if quem == Rede.meu_id(): recarga_matar = Rede.regras.recarga_matar
 	if v == Rede.meu_id(): hud.morri()
 
 func _vira_fantasma(v: int) -> void:
@@ -668,6 +687,26 @@ func _vira_fantasma(v: int) -> void:
 func _visiveis() -> void:
 	var j := eu(); var morto: bool = j == null or not j.vivo
 	for o in jogs.values(): o.visible = (o.vivo or morto) and o.no_duto < 0
+
+## Cada um só enxerga a sala onde está: as outras ficam escuras até chegar na entrada.
+func _escurecer(delta: float) -> void:
+	var j := eu(); var livre: bool = j == null or not j.vivo or fase != "jogo" or em_cena
+	var minha := "" if livre else sala_de(j.global_position); var da_cam := "" if livre else sala_de(camera.global_position); var abertas := {minha: true, da_cam: true}
+	for s in _sombras:
+		var alvo := 0.88
+		if livre or s.sala == minha or s.sala == da_cam: alvo = 0.0
+		else:
+			var l := Vector2(j.global_position.x - s.p.x, j.global_position.z - s.p.z).length()
+			if l < 2.6: abertas[s.sala] = true
+			alvo *= clampf((l - 1.2) / 2.2, 0.0, 1.0)
+		s.a = move_toward(s.a, alvo, delta * 4.0); s.no.visible = s.a > 0.01; s.no.material_override.albedo_color.a = s.a
+	# além da sombra, quem está em outra sala nem é desenhado
+	for o in jogs.values():
+		if o == j or o.no_duto >= 0: continue
+		var ve: bool = livre
+		if not ve: var so := sala_de(o.global_position); ve = so == "" or abertas.has(so)
+		o.visible = ve and (o.vivo or livre and (j == null or not j.vivo))
+	for v in corpos: var sc := sala_de(corpos[v].global_position); corpos[v].visible = livre or sc == "" or abertas.has(sc)
 
 func objeto_bateu(_o: Node3D, _v: float) -> void: pass
 
