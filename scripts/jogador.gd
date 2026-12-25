@@ -29,6 +29,9 @@ var pendurado: Node3D            # móvel no ar em que está agarrado
 var _pend_p := Vector3.ZERO      # ponto da beira, no espaço do móvel
 var _pend_n := Vector3.ZERO      # para fora do móvel
 var _pend_t := 0.0
+var _pend_parado := false        # agarrado em algo que ninguém está segurando
+var _pend_longe := false         # o outro computador avisou que ele está pendurado
+var agarrar_bot := false
 var _sobe := -1.0
 var _pend_de := Vector3.ZERO
 var _sem_agarrar := 0
@@ -151,7 +154,9 @@ func _mover(delta: float) -> void:
 			if c.get_normal().y > 0.6: _apoio = b; _apoio_t = b.global_transform
 			elif Rede.anfitriao() and not b.freeze and b.mass < 100: b.apply_impulse(-c.get_normal() * meta.length() * 0.75, c.get_position() - b.global_position)
 			elif not Rede.anfitriao() and meta != Vector3.ZERO: _empurrar.rpc_id(1, b.indice, -c.get_normal() * meta.length() * 0.75)
-	if local and livre and not is_on_floor() and Time.get_ticks_msec() > _sem_agarrar: _tentar_agarrar()
+	if (local or agarrar_bot) and livre and not is_on_floor() and Time.get_ticks_msec() > _sem_agarrar:
+		_tentar_agarrar()
+		if pendurado == null and local: _agarrar_parado(dir)
 	if global_position.y < -5.0: posicionar(Vector3(0, 0.1, 6.5), 0.0)
 	if local: arma.controlar(delta, livre and vivo and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	_enviar(delta)
@@ -172,50 +177,74 @@ func _tentar_agarrar() -> void:
 		var b := Vector3(clampf(l.x, -h.x + minf(0.25, h.x), h.x - minf(0.25, h.x)), h.y, clampf(l.z, -h.z + minf(0.25, h.z), h.z - minf(0.25, h.z)))
 		if n.x != 0.0: b.x = n.x * h.x
 		else: b.z = n.z * h.z
-		pendurado = o; _pend_p = c + b; _pend_n = n
+		pendurado = o; _pend_parado = false; _pend_p = c + b; _pend_n = n
 		if _ocupado(_beira(), 1): pendurado = null; continue
 		_pend_t = 0.0; _sobe = -1.0; velocity = Vector3.ZERO; _apoio = null; _pendurou.rpc(o.indice); Som.tocar_em(self, global_position, "impacto", -8.0, 15.0, 1.5)
-		p.hud.aviso("Agarrou! Aperte %s ou ande para a frente para subir" % Config.tecla("pular").to_upper(), Color("7cf3ff")); return
+		if local: _avisar_agarrou()
+		return
+
+func _avisar_agarrou() -> void: get_tree().current_scene.hud.aviso("Agarrou! Aperte %s ou ande para a frente para subir" % Config.tecla("pular").to_upper(), Color("7cf3ff"))
+
+## Pulou andando contra um móvel, caixa ou estante cuja beira está ao alcance das mãos: agarra e pode subir.
+func _agarrar_parado(dir: Vector3) -> void:
+	var p := get_tree().current_scene
+	if dir == Vector3.ZERO or velocity.y > 3.0 or p.get("objetos") == null: return
+	var esp := get_world_3d().direct_space_state; var f := dir.normalized()
+	for h in [0.5, 1.0, 1.5]:
+		var de = global_position + Vector3.UP * h; var r := esp.intersect_ray(PhysicsRayQueryParameters3D.create(de, de + f * 0.85, 3, [get_rid()]))
+		if r.is_empty() or absf(r.normal.y) > 0.3 or f.dot(-r.normal) < 0.4: continue
+		var n := Vector3(r.normal.x, 0, r.normal.z).normalized(); var cima := Vector3(r.position.x, global_position.y + 2.3, r.position.z) - n * 0.25
+		var t := esp.intersect_ray(PhysicsRayQueryParameters3D.create(cima, cima - Vector3.UP * 1.35, 3, [get_rid()]))
+		if t.is_empty() or t.normal.y < 0.8 or t.position.y - global_position.y > 2.15 or not t.collider is Node3D: continue
+		var q: Node = t.collider # as plataformas das alavancas só com ajuda de um amigo
+		while q != null and q != p:
+			if q.is_in_group("so_com_amigo"): return
+			q = q.get_parent()
+		pendurado = t.collider; _pend_parado = true; var inv := pendurado.global_transform.affine_inverse(); _pend_p = inv * Vector3(r.position.x, t.position.y, r.position.z); _pend_n = (inv.basis * n).normalized()
+		if _ocupado(_em_cima_dele(), 3): pendurado = null; _pend_parado = false; continue
+		_pend_t = 0.0; _sobe = -1.0; velocity = Vector3.ZERO; _apoio = null; _pendurou.rpc(-2); Som.tocar_em(self, global_position, "impacto", -8.0, 15.0, 1.5); _avisar_agarrou(); return
 
 
 func _fora() -> Vector3: var n := pendurado.global_basis * _pend_n; n.y = 0.0; return n.normalized()
 func _beira() -> Vector3: var v := pendurado.global_transform * _pend_p + _fora() * 0.5 - Vector3.UP * 1.75; v.y = maxf(v.y, 0.03); return v
 func _em_cima_dele() -> Vector3:
+	if _pend_parado: return pendurado.global_transform * _pend_p - _fora() * 0.42 + Vector3.UP * 0.06
 	var m: float = pendurado.tamanho.x if _pend_n.x != 0.0 else pendurado.tamanho.z
 	return pendurado.global_transform * _pend_p - _fora() * minf(0.5, m * 0.5) + Vector3.UP * 0.04
 
 func _ocupado(v: Vector3, mascara: int) -> bool:
-	var q := PhysicsShapeQueryParameters3D.new(); var f := CapsuleShape3D.new(); f.radius = 0.36; f.height = 1.6; q.shape = f; q.transform = Transform3D(Basis(), v + Vector3.UP * 0.95); q.collision_mask = mascara; q.exclude = [get_rid(), pendurado.get_rid()]
+	var q := PhysicsShapeQueryParameters3D.new(); var f := CapsuleShape3D.new(); f.radius = 0.36; f.height = 1.6; q.shape = f; q.transform = Transform3D(Basis(), v + Vector3.UP * 0.95); q.collision_mask = mascara; q.exclude = [get_rid()] if _pend_parado else [get_rid(), pendurado.get_rid()]
 	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 func _pendurar(delta: float, dir: Vector3, pular: bool, livre: bool) -> void:
 	_pend_t += delta; velocity = Vector3.ZERO; _ant = _cur
-	if not livre or pendurado.quem.is_empty(): _largar_beira(); _enviar(delta); return
+	if not livre or (not _pend_parado and pendurado.quem.is_empty()): _largar_beira(); _enviar(delta); return
 	var n := _fora(); rotation.y = lerp_angle(rotation.y, atan2(-n.x, -n.z), 1.0 - exp(-14.0 * delta))
 	if _sobe < 0.0:
 		global_position = global_position.lerp(_beira(), 1.0 - exp(-16.0 * delta))
 		if _pend_t > 0.25 and (pular or dir.dot(-n) > 0.4):
 			var cheio := _ocupado(_em_cima_dele(), 3)
-			if cheio and pular: get_tree().current_scene.hud.aviso("Sem espaço para subir aqui", Color("ffcf5a"))
+			if cheio and pular and local: get_tree().current_scene.hud.aviso("Sem espaço para subir aqui", Color("ffcf5a"))
 			if not cheio: _sobe = 0.0; _pend_de = global_position - _beira(); Som.tocar_em(self, global_position, "pulo", -8.0, 15.0)
 		elif _pend_t > 0.25 and dir.dot(n) > 0.6: _largar_beira()
 	else:
 		_sobe += delta / 0.5; var fim := _em_cima_dele(); var de := _beira() + _pend_de
 		if _sobe < 0.6: global_position = Vector3(de.x, lerpf(de.y, fim.y, _sobe / 0.6), de.z)
 		else: global_position = Vector3(de.x, fim.y, de.z).lerp(fim, minf((_sobe - 0.6) / 0.4, 1.0))
-		if _sobe >= 1.0: _apoio = pendurado; _apoio_t = pendurado.global_transform; _firme_ate = Time.get_ticks_msec() + 700; _largar_beira()
+		if _sobe >= 1.0: _apoio = pendurado if pendurado is RigidBody3D else null; _apoio_t = pendurado.global_transform; _firme_ate = Time.get_ticks_msec() + 700; _largar_beira()
 	_cur = global_position
 	if local: arma.controlar(delta, false)
 	_enviar(delta)
 
 func _largar_beira() -> void:
-	pendurado = null; _sobe = -1.0; _sem_agarrar = Time.get_ticks_msec() + 500
+	pendurado = null; _pend_parado = false; _sobe = -1.0; _sem_agarrar = Time.get_ticks_msec() + 500
 	if _manda() and Rede.conectado(): _pendurou.rpc(-1)
 
 @rpc("authority", "reliable")
 func _pendurou(i: int) -> void:
 	var p := get_tree().current_scene
+	_pend_longe = i == -2
 	if p.get("objetos"): pendurado = p.objetos.lista[i] if i >= 0 and i < p.objetos.lista.size() else null
 
 
@@ -259,7 +288,7 @@ func _seguir_rede(delta: float) -> void:
 func _animar() -> void:
 	var v := get_real_velocity() if _manda() and vivo else velocity
 	var s := Vector2(v.x, v.z).length(); var chao := is_on_floor() if _manda() else _chao_remoto
-	boneco.pendurado = pendurado != null; boneco.no_ar = not chao and vivo and assento < 0 and pendurado == null; boneco.sentado = assento >= 0; boneco.caido = atordoado; boneco.mirando = arma.ativa
+	var pend := pendurado != null or _pend_longe; boneco.pendurado = pend; boneco.no_ar = not chao and vivo and assento < 0 and not pend; boneco.sentado = assento >= 0; boneco.caido = atordoado; boneco.mirando = arma.ativa
 	if arma.ativa: var d: Vector3 = arma.ponto - (global_position + Vector3.UP * 1.4); boneco.altura_mira = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -0.9, 0.9)
 	if assento >= 0 or atordoado or s < 0.4 or not vivo: boneco.tocar("idle"); _pe = -1; return
 	var correndo := s > 7.5; boneco.tocar("run" if correndo else "walk", clampf(s / (9.5 if correndo else 5.5), 0.5, 1.4))

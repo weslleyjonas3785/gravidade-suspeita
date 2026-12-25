@@ -4,19 +4,25 @@ extends Node
 
 const T := preload("res://scripts/tema.gd")
 const BASE := "https://raw.githubusercontent.com/weslleyjonas3785/gravidade-suspeita/main/atualizacao/"
+const API := "https://api.github.com/repos/weslleyjonas3785/gravidade-suspeita/contents/atualizacao/versao.json?ref=main"
 const PASTA := "user://atualizacao/"
 var _camada: CanvasLayer
 var _txt: Label
 var _barra: ProgressBar
 var _http: HTTPRequest
 var _total := 1
+## Mostrado no menu: o jogador sempre sabe se está na versão mais nova.
+signal mudou
+var estado := ""
+var _conferindo := false
+var _ultima := -999999
 
 
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless" and not OS.has_environment("TESTE_ATUALIZA"): return
 	DirAccess.make_dir_recursive_absolute(PASTA)
 	if FileAccess.file_exists(_pacote() + ".velho"): DirAccess.remove_absolute(_pacote() + ".velho")
-	await get_tree().create_timer(0.4).timeout; conferir()
+	if DisplayServer.get_name() == "headless": conferir()
 
 func _no_godot() -> bool: return OS.has_feature("editor")
 ## O pacote que fica ao lado do .exe instalado.
@@ -26,15 +32,36 @@ static func numero(v: String) -> int:
 	var q := v.split("."); return (int(q[0]) * 10000 + int(q[1])) if q.size() == 2 and q[0].is_valid_int() and q[1].is_valid_int() else 0
 
 func _pegar(url: String, arquivo := "") -> Array:
-	_http = HTTPRequest.new(); _http.use_threads = true; _http.timeout = 8.0 if arquivo == "" else 0.0; _http.download_file = arquivo; add_child(_http)
-	if _http.request(url, ["Cache-Control: no-cache"]) != OK: _http.queue_free(); return [false, PackedByteArray()]
-	var r: Array = await _http.request_completed; _http.queue_free(); return [r[0] == HTTPRequest.RESULT_SUCCESS and r[1] == 200, r[3]]
+	var h := HTTPRequest.new(); h.use_threads = true; h.timeout = 7.0 if arquivo == "" else 0.0; h.download_file = arquivo; add_child(h)
+	if arquivo != "": _http = h
+	if h.request(url, ["Cache-Control: no-cache", "Accept: application/vnd.github.raw+json"]) != OK: h.queue_free(); return [false, PackedByteArray()]
+	var r: Array = await h.request_completed; h.queue_free(); return [r[0] == HTTPRequest.RESULT_SUCCESS and r[1] == 200, r[3]]
 
-func conferir() -> void:
-	var r := await _pegar(BASE + "versao.json?t=%d" % int(Time.get_unix_time_from_system()))
-	if not r[0]: return
-	var j = JSON.parse_string((r[1] as PackedByteArray).get_string_from_utf8())
-	if not j is Dictionary or numero(str(j.get("versao", ""))) <= numero(Rede.versao()): return
+## Pergunta aos dois endereços do GitHub (um deles pode demorar uns minutos para ver a versão nova) e fica com a maior.
+func _mais_nova() -> Dictionary:
+	var achou := [{}, 0]
+	for u in [BASE + "versao.json?t=%d" % int(Time.get_unix_time_from_system()), API]:
+		var busca := func():
+			var r := await _pegar(u); var j = JSON.parse_string((r[1] as PackedByteArray).get_string_from_utf8()) if r[0] else null
+			if j is Dictionary and numero(str(j.get("versao", ""))) > numero(str(achou[0].get("versao", ""))): achou[0] = j
+			achou[1] += 1
+		busca.call()
+	while achou[1] < 2: await get_tree().process_frame
+	return achou[0]
+
+func _diz(t: String) -> void: estado = t; mudou.emit()
+
+## Chamado toda vez que o menu abre. Enquanto confere, a tela espera (dá para pular).
+func conferir(forcar := false) -> void:
+	if _conferindo or Rede.conectado() or (not forcar and Time.get_ticks_msec() - _ultima < 60000): return
+	_conferindo = true; _diz("procurando atualização..."); _janela("Procurando atualização...", [["PULAR", _fechar]])
+	var j := await _mais_nova()
+	if j.is_empty(): await get_tree().create_timer(1.0).timeout; j = await _mais_nova()
+	_conferindo = false; _ultima = Time.get_ticks_msec()
+	if _camada: _fechar()
+	if j.is_empty(): _diz("NÃO CONSEGUI PROCURAR ATUALIZAÇÃO: confira a internet"); return
+	if numero(str(j.get("versao", ""))) <= numero(Rede.versao()): _diz("é a mais nova"); return
+	_diz("SAIU A VERSÃO %s" % j.versao)
 	var v := str(j.versao); _total = maxi(int(j.get("tamanho", 1)), 1)
 	while Rede.conectado() or Rede._procurando: await get_tree().create_timer(2.0).timeout # nunca no meio de uma sala
 	if str(j.get("motor", "")) != "%d.%d" % [Engine.get_version_info().major, Engine.get_version_info().minor]:
@@ -62,13 +89,18 @@ func _baixar(v: String, sha: String) -> void:
 	if _no_godot(): args = ["--main-pack", ProjectSettings.globalize_path(arq)]
 	else:
 		_tentativas(v, 1)
-		if not _trocar(arq): _pedir_instalador("Não consegui trocar os arquivos para a versão %s. Baixe o instalador novo." % v); return
+		var ok := false
+		for k in 6: # o antivírus às vezes segura o arquivo por um instante
+			ok = _trocar(arq)
+			if ok: break
+			await get_tree().create_timer(0.7).timeout
+		if not ok: _pedir_instalador("Não consegui trocar os arquivos para a versão %s. Baixe o instalador novo." % v); return
 	_barra.value = 100; _txt.text = "Pronto! Abrindo a versão %s..." % v; await get_tree().create_timer(0.8).timeout
 	if OS.create_process(OS.get_executable_path(), args) > 0: get_tree().quit()
 	else: _janela("Atualizado! Feche e abra o jogo de novo.", [["FECHAR", func(): get_tree().quit()]])
 
 func _pedir_instalador(msg: String) -> void:
-	_janela(msg, [["BAIXAR", func(): OS.shell_open("https://github.com/weslleyjonas3785/gravidade-suspeita/tree/main/INSTALADOR"); _fechar()], ["Agora não", _fechar]])
+	_janela(msg, [["BAIXAR", func(): OS.shell_open("https://github.com/weslleyjonas3785/gravidade-suspeita/raw/main/INSTALADOR/Instalar-Gravidade-Suspeita.exe"); _fechar()], ["Agora não", _fechar]])
 
 ## Troca o pacote instalado pelo novo. Se algo falhar, devolve o antigo.
 func _trocar(arq: String) -> bool:

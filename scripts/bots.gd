@@ -59,7 +59,7 @@ func _largar(id: int) -> void:
 	if e.fazer == "puxar" and p.cabos.has(id): p._cabo.rpc(id, p.cabos[id].el, p.cabos[id].tipo, false)
 	if e.seg != "": p.h_segurar(id, e.seg, false); e.seg = ""
 	if e.obj >= 0: p.objetos.soltar(id); e.obj = -1
-	var j: Node3D = p.jogs[id]; j.arma.ligar(false); j.olhar_bot = null; e.alvo = ""; e.fazer = ""
+	var j: Node3D = p.jogs[id]; j.agarrar_bot = false; j.arma.ligar(false); j.olhar_bot = null; e.alvo = ""; e.fazer = ""
 
 
 func _physics_process(delta: float) -> void:
@@ -97,7 +97,7 @@ func _fantasma(id: int, e: Dictionary, delta: float) -> void:
 
 
 func _andar(id: int, j: CharacterBody3D, e: Dictionary, delta: float) -> void:
-	j.correr_bot = e.fazer in ["emerg", "coop", "fugir", "cacar", "levantar", "cofre", "pedal", "casal", "degrau"]
+	j.correr_bot = e.fazer in ["emerg", "coop", "fugir", "cacar", "levantar", "cofre", "pedal", "casal", "degrau", "escalar"]
 	if e.fazer in ["levantar", "degrau"] and e.obj >= 0 and p.objetos.lista[e.obj].global_position.distance_to(j.global_position) < 7.5: e.i = e.cam.size() # perto o bastante para a arma
 	if e.i < e.cam.size():
 		var a: Vector2 = e.cam[e.i]; var d := Vector3(a.x - j.global_position.x, 0, a.y - j.global_position.z)
@@ -140,6 +140,7 @@ func _chegou(id: int, j: CharacterBody3D, e: Dictionary, delta: float) -> void:
 			if fmod(e.t, 0.3) < delta: p.h_pedala(id)
 			if e.t > 16.0: _largar(id)
 		"casal": _casal(id, j, e)
+		"escalar": _escalar(id, j, e)
 		"puxar":
 			if e.t > 0.6: p.h_liga(id); _largar(id)
 		"degrau": _degrau(id, j, e)
@@ -153,7 +154,7 @@ func _perto_de(v: Vector3, usados := []) -> int:
 	var m := 0; var d := 1e9
 	for id in _b:
 		var j: Node3D = p.jogs.get(id)
-		if j == null or not j.vivo or j.atordoado or id in usados or _b[id].fazer in ["levantar", "cofre", "casal", "pedal", "degrau", "puxar", "codigo"] or (id in p.h_sabs and randf() < 0.7): continue
+		if j == null or not j.vivo or j.atordoado or id in usados or _b[id].fazer in ["levantar", "cofre", "casal", "pedal", "degrau", "puxar", "codigo", "escalar"] or (id in p.h_sabs and randf() < 0.7): continue
 		var l: float = j.global_position.distance_to(v) - (6.0 if _b[id].fazer in ["emerg", "coop"] else 0.0)
 		if l < d: d = l; m = id
 	return m
@@ -180,7 +181,7 @@ func _pensar(id: int, j: CharacterBody3D, e: Dictionary) -> void:
 			if m == id or k == "portas": _mandar(id, q, "emerg", p.els[q].pos); return
 	if e.fazer == "emerg" and p.emergs.is_empty(): _largar(id)
 	if p.emergs.has("gas") and p.sala_de(j.global_position) == p.emergs.gas.sala and not sab and e.fazer != "fugir": var c: Array = p.mapa.salas[p.mapa.salas.keys().filter(func(q): return q != p.emergs.gas.sala).pick_random()].centro; _mandar(id, "x", "fugir", Vector3(c[0] + 8, 0, c[1])); return
-	if e.fazer in ["levantar", "cofre", "coop", "emerg", "denuncia", "codigo", "pedal", "casal", "puxar", "degrau"]: return
+	if e.fazer in ["levantar", "cofre", "coop", "emerg", "denuncia", "codigo", "pedal", "casal", "puxar", "degrau", "escalar"]: return
 	if _ajudar(id): return
 	if e.fazer == "":
 		var minhas: Array = p.tarefas.filter(func(t): return t.dono == id and not t.feita)
@@ -210,6 +211,12 @@ func _ajudar(id: int) -> bool:
 					_mandar(id, "casal%d" % (1 - k), "casal", z + Vector3(0, 0, 3.4)); _b[id].obj = m; return true
 		elif t.tipo in ["altura", "meia"]:
 			var al: Dictionary = p.els[t.el]
+			# um humano ergueu um móvel perto da alavanca média: um bot corre, pula, agarra e sobe
+			if t.tipo == "meia" and not _b.values().any(func(q): return q.fazer in ["escalar", "levantar"]):
+				for h in p.vivos_nos():
+					var o: Node3D = null if h.bot else p.objetos.de(h.id)
+					if o == null or o.pesado or Vector2(o.centro().x - al.pos.x, o.centro().z - al.pos.z).length() > 6.0 or o.centro().y + o.tamanho.y * 0.5 < 1.7 or _perto_de(o.centro()) != id: continue
+					_mandar(id, t.el, "escalar", Vector3(o.centro().x, 0, o.centro().z)); _b[id].obj = -1; _b[id].movel = o.indice; return true
 			for h in p.vivos_nos():
 				if h.bot: continue
 				var plano := Vector2(h.global_position.x - al.pos.x, h.global_position.z - al.pos.z).length(); var ch: String = "%s:%d" % [t.el, h.id]
@@ -265,6 +272,29 @@ func _levantar(id: int, j: CharacterBody3D, e: Dictionary) -> void:
 	_segurar_no_ar(id, j, e, 1.8 if p.els[e.plat].pos.y < 4.0 else 3.6, 2.9)
 
 func _degrau(id: int, j: CharacterBody3D, e: Dictionary) -> void: _segurar_no_ar(id, j, e, 1.8, 4.1)
+
+## Sobe no móvel que um humano está segurando e passa para a plataforma.
+func _escalar(id: int, j: CharacterBody3D, e: Dictionary) -> void:
+	var al: Dictionary = p.els[e.alvo]; var o: Node3D = p.objetos.lista[e.movel]; j.agarrar_bot = true
+	if e.t > 25.0 or p.coop_de(e.alvo).is_empty(): _largar(id); return
+	if j.pendurado != null: j.direcao_bot = -j._fora(); return
+	var y: float = j.global_position.y; var d := Vector3(al.pos.x - j.global_position.x, 0, al.pos.z - j.global_position.z)
+	if y > al.pos.y - 0.4 and j.is_on_floor(): # chegou: puxa a alavanca
+		if d.length() > 0.8: j.direcao_bot = d.normalized()
+		else:
+			e.puxa = e.get("puxa", 0.0) + get_physics_process_delta_time()
+			if e.puxa > 3.0: e.puxa = 0.0; p.h_segurou(id, e.alvo); _largar(id)
+		return
+	if y > 1.3: # em cima do móvel, ou no pulo até a plataforma
+		j.direcao_bot = d.normalized(); if j.is_on_floor(): j.pular_bot = true
+		return
+	if o.seguro_por.is_empty(): _largar(id); return
+	var m: Vector3 = o.centro() - j.global_position; m.y = 0.0; var perto: float = maxf(o.tamanho.x, o.tamanho.z) * 0.5 + 0.75
+	if j.is_on_floor():
+		if m.length() < perto - 0.35: j.direcao_bot = -m.normalized() if m.length() > 0.05 else Vector3.RIGHT
+		elif m.length() > perto + 0.25: j.direcao_bot = m.normalized()
+		else: j.pular_bot = true
+	else: j.direcao_bot = m.normalized()
 
 ## Segura um objeto em cima do outro círculo.
 func _casal(id: int, j: CharacterBody3D, e: Dictionary) -> void:

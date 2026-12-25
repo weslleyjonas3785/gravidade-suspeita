@@ -180,7 +180,7 @@ func _montar() -> void:
 		var d: Dictionary = pontos.cabos[i]; var rega: bool = d.sala in REGA; var a: Vector3 = P.call(d.a) + N.call(d.a) * 0.6; var b: Vector3 = P.call(d.b) + N.call(d.b) * 0.6
 		_el("k%d" % i, "tarefa", a + N.call(d.a) * 0.3, d.sala, _movel("torneira" if rega else "carretel", a, d.a.ry)); els["k%d" % i].puxa = "mangueira" if rega else "cabo"; _el("k%db" % i, "encaixe", b + N.call(d.b) * 0.3, d.sala, _movel("planta_sede" if rega else "tomada", b, d.b.ry))
 	for i in pontos.altos.size():
-		var d: Dictionary = pontos.altos[i]; var b: Vector3 = P.call(d); var y := altura_de(i); _movel("plataforma", b + Vector3(0, y - 4.4, 0), d.ry); var n := _movel("alavanca", b + N.call(d) * 0.5 + Vector3(0, y, 0), d.ry); _el("alto%d" % i, "alto", b + N.call(d) * 0.8 + Vector3(0, y, 0), d.sala, n)
+		var d: Dictionary = pontos.altos[i]; var b: Vector3 = P.call(d); var y := altura_de(i); _movel("plataforma", b + Vector3(0, y - 4.4, 0), d.ry).add_to_group("so_com_amigo"); var n := _movel("alavanca", b + N.call(d) * 0.5 + Vector3(0, y, 0), d.ry); _el("alto%d" % i, "alto", b + N.call(d) * 0.8 + Vector3(0, y, 0), d.sala, n)
 	for i in pontos.dutos.size(): var d: Dictionary = pontos.dutos[i]; _el("d%d" % i, "duto", P.call(d) + N.call(d) * 0.4, d.sala, _movel("duto", P.call(d), d.ry), 2.6); els["d%d" % i].ry = d.ry
 	for i in pontos.valvulas.size(): var d: Dictionary = pontos.valvulas[i]; _el("v%d" % i, "valvula", P.call(d) + N.call(d) * 0.4, d.sala, _movel("valvula", P.call(d), d.ry))
 	var dj: Dictionary = pontos.disjuntor; _el("disj", "disjuntor", P.call(dj) + N.call(dj) * 0.4, dj.sala, _movel("disjuntor", P.call(dj) + N.call(dj) * 0.15, dj.ry)); _placa(P.call(dj) + N.call(dj) * 0.3 + Vector3(0, 2.6, 0), "QUADRO DE LUZ", T.AMARELO, 0.0032)

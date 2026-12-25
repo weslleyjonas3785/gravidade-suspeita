@@ -18,13 +18,19 @@ func _ready() -> void:
 		var b: Node3D = load("res://scenes/personagem.tscn").instantiate(); add_child(b); b.position = Vector3(1.9 + i * 1.15, 0, 2.6 - absf(i - 1.5) * 0.5); b.rotation.y = -0.25 - i * 0.08; b.aplicar({"cor": [eu.cor, 1, 3, 5][i], "chapeu": [eu.chapeu, 4, 3, 8][i], "roupa": [eu.roupa, 3, 2, 5][i]})
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; Som.musica("sala"); Rede.falhou.connect(func(m): _aviso(m)); Rede.lista_mudou.connect(_entrou); Procura.mudou.connect(_listar)
 	var c := CanvasLayer.new(); add_child(c); _ui = Control.new(); _ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _ui.theme = T.tema(); c.add_child(_ui)
-	var ver := T.rotulo("versão " + Rede.versao(), 18, Color(1, 1, 1, 0.75)); _ui.add_child(ver); ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+	_ver = T.botao("", func(): Atualiza.conferir(true), 0, 18); _ui.add_child(_ver); Atualiza.mudou.connect(_versao); _versao()
+	if DisplayServer.get_name() != "headless": Atualiza.conferir.call_deferred()
 	var p := PanelContainer.new(); p.position = Vector2(80, 14); p.custom_minimum_size = Vector2(560, 0); _ui.add_child(p); var v := T.coluna(14); p.add_child(v)
 	v.add_child(T.rotulo("GRAVIDADE", 60, T.LINHA, true)); v.add_child(T.rotulo("SUSPEITA", 46, T.VERMELHO, true))
 	_cx = T.coluna(12); v.add_child(_cx); _msg = T.rotulo("", 18, T.VERMELHO, true); _msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _msg.custom_minimum_size.x = 500; v.add_child(_msg)
 	_inicio()
 	if Rede.ultimo_erro != "": _aviso(Rede.ultimo_erro); Rede.ultimo_erro = ""
 
+
+## Canto de baixo: versão e se é a mais nova. Clicar procura de novo.
+var _ver: Button
+func _versao() -> void:
+	_ver.text = "versão %s%s" % [Rede.versao(), "" if Atualiza.estado == "" else "  -  " + Atualiza.estado]; _ver.reset_size(); _ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
 
 func _limpar() -> void:
 	for c in _cx.get_children(): c.queue_free()
