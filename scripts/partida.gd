@@ -17,7 +17,7 @@ const REGA := ["SalaMedica", "Laboratorio", "Refeitorio", "SalaCentral"]
 const NOMES := {
 	"cabo": "Puxar o cabo e ligar do outro lado da sala", "mangueira": "Levar a mangueira até a planta com sede", "chao": "Chão maluco: pise nos quadrados acesos",
 	"nucleo": "Acalmar o núcleo", "orbita": "Estilingue espacial", "pilha": "Guindaste bêbado", "ima": "Pescaria de parafusos", "gosmas": "Creche de gosmas", "robo": "Reanimar o robô", "vazamento": "Martelar vazamentos", "sopa": "Sopa sem gravidade", "rato": "Rato-robô no escuro", "danca": "O robô fora do ritmo",
-	"altura": "Alavanca ALTA: 2 amigos erguem 2 móveis, suba de um para o outro", "meia": "Alavanca média: 1 amigo ergue um móvel, pule, agarre e suba", "anjo": "Alavanca no alto: voe até ela e puxe", "gerador": "Pedalar o gerador + ligar a chave na Segurança", "cofre": "Levar o reator dourado à área verde (2 armas)", "cego": "Labirinto invisível, guiado pela Sala Médica", "casal": "2 objetos flutuando nos 2 círculos ao mesmo tempo",
+	"altura": "Alavanca ALTA: 2 amigos erguem 2 móveis, suba de um para o outro", "meia": "Alavanca média: 1 amigo ergue um móvel, pule, agarre e suba", "anjo": "Alavanca no alto: voe até ela e puxe", "gerador": "Pedalar o gerador + ligar a chave", "cofre": "Levar o reator dourado à área verde (2 armas)", "cego": "Labirinto invisível", "casal": "2 objetos flutuando nos 2 círculos ao mesmo tempo",
 }
 const EMERG := {
 	"inundacao": {"nome": "INUNDAÇÃO", "tempo": 50.0, "dica": "Fechem as 2 válvulas azuis"}, "portas": {"nome": "PORTAS TRANCADAS", "tempo": 45.0, "dica": "Segure E em uma das barreiras"},
@@ -108,7 +108,7 @@ var h_reunioes := {}
 var h_prox_emerg := 60.0
 var h_t := 0.0
 var h_votos := {}
-var h_energia := 0.0
+var h_energia := {}         # gerador (número da task) -> energia
 var h_gas := {}
 
 
@@ -168,14 +168,10 @@ func _placa(p: Vector3, txt: String, cor := T.AMARELO, tam := 0.004) -> Label3D:
 	var l := Label3D.new(); l.text = txt; l.position = p; l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.font_size = 64; l.pixel_size = tam; l.outline_size = 16; l.modulate = cor; add_child(l); return l
 
 func _montar() -> void:
-	var ultimo := {}; var P := func(d: Dictionary) -> Vector3: return Vector3(d.p[0], 0, d.p[1])
+	var P := func(d: Dictionary) -> Vector3: return Vector3(d.p[0], 0, d.p[1])
 	var N := func(d: Dictionary) -> Vector3: return Vector3(sin(d.ry), 0, cos(d.ry))
-	for i in pontos.tarefas.size(): ultimo[pontos.tarefas[i].sala] = i
-	var especial := {ultimo.SalaDeControle: "dupA", ultimo.SalaDeSeguranca: "dupB", ultimo.SalaMedica: "visor", ultimo.Laboratorio: "teclado"}
 	for i in pontos.tarefas.size():
-		var d: Dictionary = pontos.tarefas[i]; var b: Vector3 = P.call(d) + N.call(d) * 0.5; var esp: String = especial.get(i, "")
-		var n := _movel("terminal_simples" if esp != "" else "terminal", b, d.ry); var id: String = esp if esp != "" else "t%d" % i; _el(id, "especial" if esp != "" else "tarefa", b + N.call(d) * 0.4, d.sala, n)
-		if esp == "visor": els.visor.placa = _placa(b + Vector3(0, 2.1, 0), "")
+		var d: Dictionary = pontos.tarefas[i]; var b: Vector3 = P.call(d) + N.call(d) * 0.5; _el("t%d" % i, "tarefa", b + N.call(d) * 0.4, d.sala, _movel("terminal", b, d.ry))
 	for i in pontos.cabos.size():
 		var d: Dictionary = pontos.cabos[i]; var rega: bool = d.sala in REGA; var a: Vector3 = P.call(d.a) + N.call(d.a) * 0.6; var b: Vector3 = P.call(d.b) + N.call(d.b) * 0.6
 		_el("k%d" % i, "tarefa", a + N.call(d.a) * 0.3, d.sala, _movel("torneira" if rega else "carretel", a, d.a.ry)); els["k%d" % i].puxa = "mangueira" if rega else "cabo"; _el("k%db" % i, "encaixe", b + N.call(d.b) * 0.3, d.sala, _movel("planta_sede" if rega else "tomada", b, d.b.ry))
@@ -184,13 +180,8 @@ func _montar() -> void:
 	for i in pontos.dutos.size(): var d: Dictionary = pontos.dutos[i]; _el("d%d" % i, "duto", P.call(d) + N.call(d) * 0.4, d.sala, _movel("duto", P.call(d), d.ry), 2.6); els["d%d" % i].ry = d.ry
 	for i in pontos.valvulas.size(): var d: Dictionary = pontos.valvulas[i]; _el("v%d" % i, "valvula", P.call(d) + N.call(d) * 0.4, d.sala, _movel("valvula", P.call(d), d.ry))
 	var dj: Dictionary = pontos.disjuntor; _el("disj", "disjuntor", P.call(dj) + N.call(dj) * 0.4, dj.sala, _movel("disjuntor", P.call(dj) + N.call(dj) * 0.15, dj.ry)); _placa(P.call(dj) + N.call(dj) * 0.3 + Vector3(0, 2.6, 0), "QUADRO DE LUZ", T.AMARELO, 0.0032)
-	var visto := {}
-	for z in pontos.zonas:
-		var k: int = visto.get(z.sala, 0); visto[z.sala] = k + 1; var p: Vector3 = P.call(z)
-		if z.sala == "Oficina": var n := _movel("maca_exame", p, 0); _el("casal%d" % k, "zona", p, z.sala, n); n.visible = false
-		elif z.sala == "SalaDaCaldeira":
-			if k == 0: _movel("cofre", p, 0.0).name = "Cofre"
-			else: var n := _movel("zona", p, 0); _el("zcofre", "zona", p, z.sala, n); n.visible = false
+	for z in pontos.zonas: # o reator começa na Caldeira; se cair na partida, muda para a sala sorteada
+		if z.sala == "SalaDaCaldeira": _movel("cofre", P.call(z), 0.0).name = "Cofre"; break
 	var sh := preload("res://materials/barreira.gdshader")
 	for i in mapa.passagens.size():
 		var o: Dictionary = mapa.passagens[i]; var d := Vector3(o.dir[0], 0, o.dir[1]); var p := Vector3(o.p[0], 0, o.p[1]) - d * 0.45
@@ -222,9 +213,10 @@ func _comecar() -> void:
 	if fase == "revelacao": _liberar.rpc()
 
 func _sortear_tarefas() -> Array:
+	var duplas := _sortear_duplas(); var ocupados := {}; for t in duplas: ocupados[t.el] = 1; ocupados[t.get("el2", "")] = 1
 	var poco := []
 	for id in els:
-		if els[id].tipo == "tarefa": poco.append([id, els[id].puxa if els[id].has("puxa") else TIPOS_SALA[els[id].sala].pick_random()])
+		if els[id].tipo == "tarefa" and not ocupados.has(id): poco.append([id, els[id].puxa if els[id].has("puxa") else TIPOS_SALA[els[id].sala].pick_random()])
 	var res := []; var fios := poco.filter(func(q): return q[1] in PUXAR); fios.shuffle(); var nf := 0
 	for id in jogs:
 		poco.shuffle(); var usados := {}; var n := 0
@@ -235,21 +227,84 @@ func _sortear_tarefas() -> Array:
 				if n >= Rede.regras.tarefas: break
 				if usados.has(q[0]) or (volta == 0 and q[1] in usados.values()): continue
 				usados[q[0]] = q[1]; n += 1; res.append({"i": res.size(), "dono": id, "tipo": q[1], "el": q[0], "sala": els[q[0]].sala, "feita": false})
-	var coop := ["cofre", "gerador", "cego", "casal"]
-	for i in pontos.altos.size(): coop.append("alto%d" % i)
-	coop.shuffle()
-	# pelo menos uma alavanca no alto, que é a marca do jogo
-	for i in coop.size(): if coop[i].begins_with("alto"): coop.push_front(coop.pop_at(i)); break
-	for k in mini(Rede.regras.tarefas_coop, coop.size()):
-		var c: String = coop[k]; var el: String = {"cofre": "zcofre", "gerador": "dupA", "cego": "teclado", "casal": "casal0"}.get(c, c); res.append({"i": res.size(), "dono": 0, "tipo": ("meia" if altura_de(int(c.substr(4))) < 4.0 else "altura") if c.begins_with("alto") else c, "el": el, "sala": els[el].sala, "feita": false})
+	for t in duplas: t.i = res.size(); res.append(t)
 	return res
+
+## Tasks de dupla: cada pessoa ganha as suas, com parceiros diferentes, em salas sorteadas. Ninguém tem a mesma lista.
+func _sortear_duplas() -> Array:
+	var ids := jogs.keys(); ids.shuffle(); var n := mini(ids.size() * int(Rede.regras.tarefas_coop) / 2, 12); var res := []
+	if ids.size() < 2: return res
+	var pares := []
+	for k in n: pares.append([ids[k % ids.size()], ids[(k + 1 + k / ids.size()) % ids.size()]])
+	pares.shuffle(); pares.sort_custom(func(a, b): return _com_gente(a) and not _com_gente(b)) # quem tem gente de verdade escolhe primeiro
+	var poco := ["cofre", "casal", "casal", "gerador", "gerador", "cego", "cego"]; for i in pontos.altos.size(): poco.append("alto%d" % i)
+	poco.shuffle()
+	for i in poco.size(): if poco[i].begins_with("alto"): poco.push_front(poco.pop_at(i)); break # pelo menos uma alavanca, que é a marca do jogo
+	var paineis := els.keys().filter(func(q): return els[q].tipo == "tarefa" and not els[q].has("puxa")); paineis.shuffle(); var restam := {}; var usadas := {}
+	for q in paineis: restam[els[q].sala] = restam.get(els[q].sala, 0) + 1
+	var pega := func(fora: String) -> String: # painel na sala menos usada, deixando pelo menos um para as tasks de uma pessoa
+		var m := ""
+		for q in paineis:
+			var sl: String = els[q].sala
+			if sl == fora or restam[sl] < 2: continue
+			if m == "" or usadas.get(sl, 0) < usadas.get(els[m].sala, 0): m = q
+		if m != "": paineis.erase(m); restam[els[m].sala] -= 1; usadas[els[m].sala] = usadas.get(els[m].sala, 0) + 1
+		return m
+	for par in pares:
+		var c: String = poco.pop_front() if _com_gente(par) and not poco.is_empty() else ["gerador", "cego"].pick_random() # dois robôs só fazem as de painel
+		var t := {"i": 0, "dono": 0, "dupla": par, "tipo": c, "feita": false}
+		if c.begins_with("alto"): t.tipo = "meia" if altura_de(int(c.substr(4))) < 4.0 else "altura"; t.el = c; t.sala = els[c].sala; usadas[t.sala] = usadas.get(t.sala, 0) + 1
+		elif c in ["cofre", "casal"]:
+			var salas: Array = mapa.salas.keys().filter(func(q): return not usadas.has(q) and _serve_zona(q, c))
+			if salas.is_empty(): continue
+			t.sala = salas.pick_random(); usadas[t.sala] = 1; var z := _zonas_de(t.sala); z.shuffle(); t.pos = z[0]; t.pos2 = z[1]; t.el = "z%d" % res.size(); t.el2 = "" if c == "cofre" else t.el + "b"
+			if c == "cofre": _mudar_reator(t.pos2)
+		else:
+			t.el = pega.call("")
+			if t.el == "": continue
+			t.sala = els[t.el].sala; t.el2 = pega.call(t.sala)
+			if t.el2 == "": continue
+		res.append(t)
+	return res
+func _com_gente(par: Array) -> bool: return par.any(func(q): return jogs.has(q) and not jogs[q].bot)
+func _zonas_de(sl: String) -> Array: return pontos.zonas.filter(func(z): return z.sala == sl).map(func(z): return Vector3(z.p[0], 0, z.p[1]))
+func _serve_zona(sl: String, c: String) -> bool:
+	var z := _zonas_de(sl)
+	if z.size() < 2 or z[0].distance_to(z[1]) < (4.5 if c == "cofre" else 3.2): return false
+	return c == "cofre" or objetos.lista.filter(func(o): return not o.pesado and sala_de(o.global_position) == sl).size() >= 2
+func _mudar_reator(v: Vector3) -> void:
+	for o in objetos.lista:
+		if o.pesado: var de: Vector3 = o.global_position; o.global_transform = Transform3D(Basis(), v + Vector3.UP * 0.05); o.linear_velocity = Vector3.ZERO; o.sleeping = false; if bots: bots.mudou_obstaculo(de, v)
+
+## Em cada computador: põe no lugar os painéis, círculos e placas das duplas sorteadas.
+func _montar_duplas() -> void:
+	for t in tarefas:
+		if t.dono != 0: continue
+		if t.tipo == "casal": for k in 2: _el(t["el2" if k else "el"], "zona", t["pos2" if k else "pos"], t.sala, _movel("maca_exame", t["pos2" if k else "pos"], 0))
+		elif t.tipo == "cofre": _el(t.el, "zona", t.pos, t.sala, _movel("zona", t.pos, 0))
+		elif t.tipo in ["gerador", "cego"]:
+			for k in 2:
+				var e: Dictionary = els[t["el2" if k else "el"]]; e.tipo = "especial"; e.papel = [["pedal", "chave"], ["cego", "guia"]][int(t.tipo == "cego")][k]
+				var outra := nome_sala(els[t["el" if k else "el2"]].sala); e.outra = outra
+				e.placa = _placa(e.pos + Vector3(0, 2.45, 0), {"pedal": "GERADOR\nchave: %s", "chave": "CHAVE\ngerador: %s", "cego": "LABIRINTO\nmapa: %s", "guia": "MAPA\nlabirinto: %s"}[e.papel] % outra, T.AMARELO, 0.0028)
+	_marcar_zonas()
+
+## Nome da task com os detalhes sorteados (onde fica a outra parte e quem é o parceiro).
+func nome_tarefa(t: Dictionary) -> String:
+	var n: String = NOMES[t.tipo]
+	if t.dono != 0: return n
+	if t.tipo == "gerador": n += " (%s)" % nome_sala(els[t.el2].sala)
+	elif t.tipo == "cego": n += ", mapa: %s" % nome_sala(els[t.el2].sala)
+	var com: Array = t.dupla.filter(func(q): return q != Rede.meu_id()).map(func(q): return str(Rede.jogadores.get(q, {}).get("nome", "?")))
+	return n + "  -  com " + " e ".join(com)
+func minha_dupla(t: Dictionary) -> bool: return t.dono == 0 and Rede.meu_id() in t.dupla and not t.get("fora", false)
 
 @rpc("authority", "reliable")
 func _papel(s: bool, outros: Array, total: int) -> void: sou_sab = s; colegas = outros; hud.total_sabs = total
 
 @rpc("authority", "call_local", "reliable")
 func _iniciar_jogo(l: Array, sem: int) -> void:
-	tarefas = l; fase = "revelacao"; semente = sem; _marcar_zonas()
+	tarefas = l; fase = "revelacao"; semente = sem; _montar_duplas()
 	hud.visible = false; em_cena = true; Som.musica(""); var v := []
 	for id in jogs: v.append(jogs[id].info)
 	var c := preload("res://scripts/cena_final.gd").new(); add_child(c); c.tocar("abertura", v, [], ambiente, _ui); await c.acabou
@@ -257,8 +312,14 @@ func _iniciar_jogo(l: Array, sem: int) -> void:
 	if fase == "jogo": hud.esconder_papel()
 
 func _marcar_zonas() -> void:
-	for z in [["zcofre", "zcofre"], ["casal0", "casal0"], ["casal1", "casal0"]]: els[z[0]].no.visible = not coop_de(z[1]).is_empty()
-	els.visor.placa.text = "MAPA DO LABIRINTO" if not coop_de("teclado").is_empty() else ""
+	for t in tarefas:
+		if not t.has("dupla"): continue
+		var on: bool = t.dono == 0 and not t.feita and not t.get("fora", false)
+		for k in ["el", "el2"]:
+			var e: Dictionary = els.get(t.get(k, ""), {})
+			if e.is_empty(): continue
+			if e.tipo == "zona": e.no.visible = on
+			elif e.has("placa"): e.placa.visible = on
 
 @rpc("authority", "call_local", "reliable")
 func _liberar() -> void:
@@ -306,7 +367,7 @@ func minha_tarefa(el: String) -> Dictionary:
 func altura_de(i: int) -> float: return 3.2 if i in MEIAS else 4.4
 func coop_de(el: String) -> Dictionary:
 	for t in tarefas:
-		if t.dono == 0 and t.el == el and not t.feita and not t.get("fora", false): return t
+		if t.dono == 0 and (t.el == el or t.get("el2", "") == el) and not t.feita and not t.get("fora", false): return t
 	return {}
 
 ## O que posso fazer neste elemento agora: {texto, modo, tempo, grupo}.
@@ -323,10 +384,13 @@ func _acao(id: String, e: Dictionary) -> Dictionary:
 		"alto": if (vivo and not coop_de(id).is_empty()) or (not vivo and not minha_tarefa(id).is_empty()): return {"texto": "Segure para puxar a alavanca", "modo": "segurar", "tempo": 3.0}
 		"especial":
 			if not vivo: return {}
-			if id == "dupA" and not coop_de("dupA").is_empty(): return {"texto": "Aperte sem parar para pedalar o gerador!", "modo": "pedal", "grupo": "energia"}
-			if id == "dupB" and not coop_de("dupA").is_empty(): return {"texto": "Segure a chave (alguém pedala na Sala de Controle)", "modo": "coop", "grupo": "gerador"}
-			if id == "teclado" and not coop_de("teclado").is_empty(): return {"texto": "Entrar no labirinto invisível", "modo": "toque"}
-			if id == "visor" and not coop_de("teclado").is_empty(): return {"texto": "Ver o mapa e guiar pelas setas", "modo": "toque"}
+			var t := coop_de(id)
+			if t.is_empty(): return {}
+			match e.papel:
+				"pedal": return {"texto": "Aperte sem parar para pedalar o gerador! (chave: %s)" % e.outra, "modo": "pedal", "grupo": "e%d" % t.i}
+				"chave": return {"texto": "Segure a chave (alguém pedala: %s)" % e.outra, "modo": "coop", "grupo": "g%d" % t.i}
+				"cego": return {"texto": "Entrar no labirinto invisível (mapa: %s)" % e.outra, "modo": "toque"}
+				"guia": return {"texto": "Ver o mapa e guiar pelas setas (labirinto: %s)" % e.outra, "modo": "toque"}
 		"valvula":
 			if not vivo: return {}
 			for k in EM_DUPLA: if emergs.has(k) and e.sala == EM_DUPLA[k]: return {"texto": "Segure a válvula (outra pessoa segura a outra)", "modo": "coop", "grupo": k}
@@ -376,7 +440,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if mapa_ui: _fechar_mapa()
 		elif minijogo == null and _pausa == null: _abrir_mapa()
 	elif e.is_action_pressed("interagir") and _foco != "" and _acao_foco.modo == "toque": _usar(_foco)
-	elif e.is_action_pressed("interagir") and _foco != "" and _acao_foco.modo == "pedal": _pedir("h_pedala", []); Som.tocar("clique", 0.0, 0.7 + prog.get("energia", 0.0))
+	elif e.is_action_pressed("interagir") and _foco != "" and _acao_foco.modo == "pedal": _pedir("h_pedala", [_foco]); Som.tocar("clique", 0.0, 0.7 + prog.get(_acao_foco.grupo, 0.0))
 	elif e.is_action_pressed("matar") and sou_sab and j.vivo and recarga_matar <= 0.0:
 		var v = vitima()
 		if v: _pedir("h_mata", [v.id])
@@ -398,7 +462,7 @@ func _usar(id: String) -> void:
 	match e.tipo:
 		"tarefa": _pedir("h_abrir", [id])
 		"encaixe": _pedir("h_liga", [])
-		"especial": _abrir_minijogo("cego" if id == "teclado" else "guia", id)
+		"especial": _abrir_minijogo(e.papel, id)
 		"duto": _pedir("h_duto", [int(id.substr(1))])
 		"corpo": _pedir("h_reuniao", [int(id.substr(5))])
 
@@ -414,10 +478,10 @@ func _pode_abrir(id: String) -> void:
 
 func _abrir_minijogo(tipo: String, el: String) -> void:
 	if minijogo: return
-	minijogo = preload("res://scripts/minijogos.gd").new(); minijogo.tipo = tipo; minijogo.p = self; minijogo.semente = semente; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; _ui.add_child(minijogo)
+	minijogo = preload("res://scripts/minijogos.gd").new(); minijogo.tipo = tipo; minijogo.p = self; minijogo.el = el; minijogo.ti = coop_de(el).get("i", -1); minijogo.semente = semente + maxi(minijogo.ti, 0) * 37; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; _ui.add_child(minijogo)
 	minijogo.terminou.connect(func(ok: bool):
 		_fechar_minijogo()
-		if ok and tipo == "cego": _pedir("h_labirinto", [])
+		if ok and tipo == "cego": _pedir("h_labirinto", [el])
 		elif ok: _concluir_minha(el))
 
 func _fechar_minijogo() -> void:
@@ -544,24 +608,25 @@ func _ligou(el: String, tp: String) -> void:
 	if tp == "cabo": raios(e.pos + Vector3.UP * 1.1, 0.5); t.tween_property(n, "scale", Vector3(1.12, 1.12, 1.12), 0.12); t.tween_property(n, "scale", Vector3.ONE, 0.25)
 	else: t.tween_property(n, "scale", Vector3(1.25, 1.5, 1.25), 0.35).set_trans(Tween.TRANS_BACK); t.tween_interval(2.0); t.tween_property(n, "scale", Vector3.ONE, 0.6)
 
-func h_labirinto(id: int) -> void:
-	var t := coop_de("teclado")
-	if fase == "jogo" and _perto(id, "teclado") and jogs[id].vivo and not t.is_empty(): _feita.rpc(t.i); _progresso(); _verificar()
+func h_labirinto(id: int, el: String) -> void:
+	var t := coop_de(el)
+	if fase == "jogo" and _perto(id, el) and jogs[id].vivo and t.get("tipo", "") == "cego" and t.el == el: _feita.rpc(t.i); _progresso(); _verificar()
 
 ## Labirinto em dupla: quem vê o mapa manda setas; quem anda manda onde está.
-func h_seta(id: int, d: int) -> void: if fase == "jogo" and _perto(id, "visor") and jogs[id].vivo: _seta.rpc(clampi(d, 0, 3))
-func h_cego(id: int, x: int, y: int) -> void: if fase == "jogo" and _perto(id, "teclado") and jogs[id].vivo: _cego.rpc(x, y)
+func h_seta(id: int, el: String, d: int) -> void: if fase == "jogo" and _perto(id, el) and jogs[id].vivo and coop_de(el).get("tipo", "") == "cego": _seta.rpc(coop_de(el).i, clampi(d, 0, 3))
+func h_cego(id: int, el: String, x: int, y: int) -> void: if fase == "jogo" and _perto(id, el) and jogs[id].vivo and coop_de(el).get("tipo", "") == "cego": _cego.rpc(coop_de(el).i, x, y)
 @rpc("authority", "call_local", "reliable")
-func _seta(d: int) -> void: if minijogo and minijogo.tipo in ["cego", "guia"]: minijogo.seta(d)
+func _seta(i: int, d: int) -> void: if minijogo and minijogo.ti == i and minijogo.tipo in ["cego", "guia"]: minijogo.seta(d)
 @rpc("authority", "call_local", "reliable")
-func _cego(x: int, y: int) -> void:
-	cego_pos = Vector2i(x, y)
+func _cego(i: int, x: int, y: int) -> void:
+	cego_pos[i] = Vector2i(x, y)
 	if minijogo and minijogo.tipo == "guia": minijogo.queue_redraw()
-var cego_pos := Vector2i.ZERO
+var cego_pos := {}
 func voz_liberada() -> bool: return fase == "reuniao"
 
-func h_pedala(id: int) -> void:
-	if fase == "jogo" and _perto(id, "dupA") and jogs[id].vivo and not coop_de("dupA").is_empty(): h_energia = minf(h_energia + 0.11, 1.0)
+func h_pedala(id: int, el: String) -> void:
+	var t := coop_de(el)
+	if fase == "jogo" and _perto(id, el) and jogs[id].vivo and t.get("tipo", "") == "gerador" and t.el == el: h_energia[t.i] = minf(h_energia.get(t.i, 0.0) + 0.11, 1.0)
 
 func _recado(id: int, txt: String) -> void:
 	if jogs[id].bot: return
@@ -573,26 +638,26 @@ func _recebe(txt: String) -> void: hud.aviso(txt, T.AMARELO); Som.tocar("erro")
 @rpc("authority", "call_local", "reliable")
 func _feita(i: int) -> void:
 	tarefas[i].feita = true; var t: Dictionary = tarefas[i]; var minha: bool = t.dono == Rede.meu_id()
-	if minha or t.dono == 0: Som.tocar("tarefa_ok"); hud.aviso(("EQUIPE: " if t.dono == 0 else "") + NOMES[t.tipo] + " - CONCLUÍDA!", T.VERDE)
+	if minijogo and t.dono == 0 and minijogo.ti == i and minijogo._fim < 0.0: _fechar_minijogo()
+	if minha or minha_dupla(t): Som.tocar("tarefa_ok"); hud.aviso(("DUPLA: " if t.dono == 0 else "") + NOMES[t.tipo] + " - CONCLUÍDA!", T.VERDE)
 	_marcar_zonas()
 
-## Alguém morreu: as tasks em dupla que faltavam saem da lista de todos. Sobram só as individuais.
+## Alguém morreu: as duplas dessa pessoa acabam. As duplas dos outros continuam.
 @rpc("authority", "call_local", "reliable")
 func _dispensa(i: int) -> void:
 	tarefas[i].fora = true; _marcar_zonas()
-	if minijogo and els.has(tarefas[i].el) and els[tarefas[i].el].tipo == "especial": _fechar_minijogo()
-## Alguém saiu da sala: sem três pessoas a alavanca alta fica impossível.
-func _poucos() -> void:
-	if jogs.keys().filter(func(q): return jogs[q].vivo and not q in h_sabs).size() < 3:
-		for t in tarefas: if t.dono == 0 and t.tipo == "altura" and not t.feita and not t.get("fora", false): _dispensa.rpc(t.i)
-	_progresso(); _verificar()
+	if minijogo and minijogo.ti == i: _fechar_minijogo()
+## Alguém saiu da sala.
+func _poucos(id := 0) -> void: _tirar_duplas(id); _progresso(); _verificar()
 ## A alavanca do alto fica para quem morreu, que agora voa e puxa sozinho (menos o sabotador).
-func _tirar_duplas(morto := 0) -> void:
-	var herda: bool = jogs.has(morto) and not morto in h_sabs
+func _tirar_duplas(quem: int) -> void:
+	var herda: bool = jogs.has(quem) and not quem in h_sabs; var gente := jogs.keys().filter(func(q): return jogs[q].vivo and not q in h_sabs).size()
 	for t in tarefas:
 		if t.dono != 0 or t.feita or t.get("fora", false): continue
-		if herda and t.tipo in ["altura", "meia"]: _herdou.rpc(t.i, morto)
-		else: _dispensa.rpc(t.i)
+		if quem in t.dupla:
+			if herda and t.tipo in ["altura", "meia"]: _herdou.rpc(t.i, quem)
+			else: _dispensa.rpc(t.i)
+		elif t.tipo == "altura" and gente < 3: _dispensa.rpc(t.i) # sem três pessoas a alavanca alta fica impossível
 @rpc("authority", "call_local", "reliable")
 func _herdou(i: int, id: int) -> void: tarefas[i].dono = id; tarefas[i].tipo = "anjo"; _marcar_zonas()
 
@@ -645,19 +710,21 @@ func _grupos(delta: float) -> void:
 		if prog[k] >= 1.0:
 			prog[k] = 0.0
 			_fim_emerg.rpc(k, true)
-	# gerador: um pedala, outro segura a chave
-	h_energia = maxf(h_energia - delta * 0.22, 0.0); prog.energia = h_energia
-	for id in h_segurando.get("dupB", {}).keys(): if not jogs.has(id) or not jogs[id].vivo or jogs[id].atordoado or not _perto(id, "dupB", 1.5): h_segurando.dupB.erase(id)
-	prog.gerador = clampf(prog.get("gerador", 0.0) + (delta / 6.0 if h_energia > 0.4 and h_segurando.get("dupB", {}).size() > 0 else -delta * 0.15), 0.0, 1.0)
-	if prog.gerador >= 1.0: prog.gerador = 0.0; _coop_ok("dupA")
-	# dois objetos flutuando nos círculos, cada um por uma pessoa
-	var c := coop_de("casal0")
-	if not c.is_empty():
-		var quem := [[], []]
-		for o in objetos.lista:
-			for q in 2: if o.seguro_por.size() > 0 and Vector2(o.global_position.x - els["casal%d" % q].pos.x, o.global_position.z - els["casal%d" % q].pos.z).length() < 1.5: quem[q].append_array(o.seguro_por.keys())
-		prog.casal = clampf(prog.get("casal", 0.0) + (delta / 3.0 if quem[0].size() > 0 and quem[1].size() > 0 else -delta), 0.0, 1.0)
-		if prog.casal >= 1.0: prog.casal = 0.0; _coop_ok("casal0")
+	for t in tarefas:
+		if t.dono != 0 or t.feita or t.get("fora", false): continue
+		if t.tipo == "gerador": # um pedala, outro segura a chave
+			h_energia[t.i] = maxf(h_energia.get(t.i, 0.0) - delta * 0.22, 0.0); prog["e%d" % t.i] = h_energia[t.i]; var k: String = "g%d" % t.i; var seg: Dictionary = h_segurando.get(t.el2, {})
+			for id in seg.keys(): if not jogs.has(id) or not jogs[id].vivo or jogs[id].atordoado or not _perto(id, t.el2, 1.5): seg.erase(id)
+			prog[k] = clampf(prog.get(k, 0.0) + (delta / 6.0 if h_energia[t.i] > 0.4 and seg.size() > 0 else -delta * 0.15), 0.0, 1.0)
+			if prog[k] >= 1.0: prog[k] = 0.0; _coop_ok(t.el)
+		elif t.tipo == "casal": # dois objetos flutuando nos círculos, cada um por uma pessoa
+			var quem := [[], []]; var k: String = "c%d" % t.i
+			for o in objetos.lista:
+				for q in 2:
+					var z: Vector3 = t["pos2" if q else "pos"]
+					if o.seguro_por.size() > 0 and Vector2(o.global_position.x - z.x, o.global_position.z - z.z).length() < 1.5: quem[q].append_array(o.seguro_por.keys())
+			prog[k] = clampf(prog.get(k, 0.0) + (delta / 3.0 if quem[0].size() > 0 and quem[1].size() > 0 else -delta), 0.0, 1.0)
+			if prog[k] >= 1.0: prog[k] = 0.0; _coop_ok(t.el)
 
 func _coop_ok(el: String) -> void:
 	var t := coop_de(el)
@@ -665,7 +732,7 @@ func _coop_ok(el: String) -> void:
 
 func _entregas() -> void:
 	for t in tarefas:
-		if t.feita or t.tipo != "cofre": continue
+		if t.feita or t.tipo != "cofre" or t.get("fora", false): continue
 		for o in objetos.lista:
 			if o.seguro_por.size() > 0 or o.rapidez > 0.6 or not o.pesado: continue
 			var d: Vector3 = o.global_position - els[t.el].pos
@@ -987,7 +1054,7 @@ func jogador_saiu(id: int) -> void:
 	if not jogs.has(id): return
 	objetos.soltar(id)
 	for t in tarefas: if t.dono == id: t.fora = true
-	_sumiu.rpc(id); _poucos.call_deferred(); h_matar.erase(id)
+	_sumiu.rpc(id); _poucos.call_deferred(id); h_matar.erase(id)
 	if fase in ["jogo", "reuniao"]: _verificar()
 @rpc("authority", "call_local", "reliable")
 func _sumiu(id: int) -> void:

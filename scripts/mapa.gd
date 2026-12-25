@@ -45,14 +45,12 @@ func _draw() -> void:
 	# tasks
 	var vistos := {}
 	for t in p.tarefas:
-		if t.feita or (t.dono != 0 and t.dono != Rede.meu_id() and not pode): continue
+		if t.feita or t.get("fora", false) or (t.dono != Rede.meu_id() and not p.minha_dupla(t)): continue
 		var e: String = t.el
 		if vistos.has(e): continue
 		var q := _p3(p.els[e].pos)
-		if pode and t.dono != Rede.meu_id(): continue
 		var c := T.AMARELO if t.dono != 0 else Color(1.0, 0.5, 0.95); draw_circle(q, 11, Color(0, 0, 0, 0.6)); draw_circle(q, 9, c); _txt(q + Vector2(0, 6), "!" if t.dono != 0 else "2", 16, Color.WHITE)
-		var ex := {"dupA": "dupB", "teclado": "visor", "casal0": "casal1"}
-		if ex.has(e): var q2 := _p3(p.els[ex[e]].pos); draw_circle(q2, 9, c); _txt(q2 + Vector2(0, 6), "2", 16)
+		if p.els.has(t.get("el2", "")): var q2 := _p3(p.els[t.el2].pos); draw_circle(q2, 11, Color(0, 0, 0, 0.6)); draw_circle(q2, 9, c); _txt(q2 + Vector2(0, 6), "2", 16)
 	for k in p.emergs:
 		var als := []
 		for id in p.els:
@@ -72,4 +70,4 @@ func _draw() -> void:
 	_txt(Vector2(s.x / 2, 40), "MAPA DO SABOTADOR: clique no que quer sabotar" if pode else "MAPA", 28, T.VERMELHO if pode else T.LINHA)
 	if pode:
 		_txt(Vector2(s.x / 2, s.y - 50), "Recarregando: %d s" % ceil(p.recarga_sab) if p.recarga_sab > 0 else (dica if dica != "" else "Pronto para sabotar"), 19, T.AMARELO)
-	else: _txt(Vector2(s.x / 2, s.y - 40), "Amarelo: suas tasks    Rosa: tasks em equipe    [%s] fechar" % Config.tecla("mapa"), 18)
+	else: _txt(Vector2(s.x / 2, s.y - 40), "Amarelo: suas tasks    Rosa: tasks de dupla    [%s] fechar" % Config.tecla("mapa"), 18)

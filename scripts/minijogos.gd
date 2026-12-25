@@ -16,15 +16,19 @@ const TITULO := {
 	"sopa": ["SOPA SEM GRAVIDADE", "Pegue na panela só o que está na receita. Meia velha estraga tudo!"],
 	"rato": ["RATO-ROBÔ NO ESCURO", "Segure o clique para o ratinho seguir a sua luz. Encontre o queijo."],
 	"danca": ["O ROBÔ FORA DO RITMO", "Um dos robôs dança diferente dos outros. Clique nele. São 3 rodadas."],
-	"cego": ["LABIRINTO INVISÍVEL", "Você não vê as paredes! Alguém na Sala Médica vê o mapa e manda setas para você. Ande com as setas ou WASD."],
-	"guia": ["MAPA DO LABIRINTO", "Mande setas (clique ou WASD) para guiar o ponto azul, que está no Laboratório, até a estrela."],
+	"cego": ["LABIRINTO INVISÍVEL", "Você não vê as paredes! Seu parceiro vê o mapa (%s) e manda setas para você. Ande com as setas ou WASD."],
+	"guia": ["MAPA DO LABIRINTO", "Mande setas (clique ou WASD) para guiar o ponto azul, que está em outra sala (%s), até a estrela."],
 }
+## Estas tampam tudo em volta até terminar; as outras abrem uma tela menor, de lado, e dá para ver quem chega.
+const FECHADAS := ["nucleo", "gosmas", "robo", "rato", "danca", "cego"]
 const W := 1320.0
 const H := 620.0
 
 var tipo := ""
 var p: Node3D
 var semente := 1
+var el := ""              # painel e número da task (nas de dupla)
+var ti := -1
 var _tela: Control
 var _d := {}
 var _t := 0.0
@@ -36,10 +40,13 @@ var _treme := 0.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); theme = T.tema(); _f = get_theme_default_font(); mouse_filter = Control.MOUSE_FILTER_STOP
-	var fd := ColorRect.new(); fd.color = Color(0.01, 0.015, 0.03, 0.97); fd.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); fd.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(fd)
-	var c := CenterContainer.new(); c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(c); var v := T.coluna(8); c.add_child(v)
+	var fechada: bool = tipo in FECHADAS; var fd := ColorRect.new(); fd.color = Color(0.0, 0.0, 0.0, 1.0) if fechada else Color(0, 0, 0, 0.0); fd.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); fd.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(fd)
+	var c := CenterContainer.new(); c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(c); var v := T.coluna(8)
+	if fechada: c.add_child(v)
+	else: # tela pequena à esquerda
+		var fundo := PanelContainer.new(); fundo.add_child(v); c.add_child(fundo); c.resized.connect(func(): c.pivot_offset = Vector2(0, c.size.y * 0.62)); c.pivot_offset = Vector2(0, size.y * 0.62); c.scale = Vector2.ONE * 0.62
 	var l := T.linha(); v.add_child(l); var r := T.rotulo(TITULO[tipo][0], 34, T.LINHA); r.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.add_child(r); l.add_child(T.botao("Fechar (Esc)", cancelar, 150))
-	v.add_child(T.rotulo(TITULO[tipo][1], 21, Color(1, 1, 1, 0.85)))
+	v.add_child(T.rotulo(TITULO[tipo][1] % p.els[el].outra if tipo in ["cego", "guia"] and p and p.els.has(el) else TITULO[tipo][1].replace(" (%s)", ""), 21, Color(1, 1, 1, 0.85)))
 	var pn := PanelContainer.new(); pn.add_theme_stylebox_override("panel", T.caixa(Color("0b1020"), T.LINHA, 3, 12, 4)); v.add_child(pn)
 	_tela = Control.new(); _tela.custom_minimum_size = Vector2(W, H); _tela.clip_contents = true; pn.add_child(_tela); _tela.draw.connect(_desenhar); _tela.gui_input.connect(_mouse); call("_ini_" + tipo)
 
@@ -342,7 +349,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if d == Vector2i.ZERO: return
 	get_viewport().set_input_as_handled()
 	if tipo == "cego": _andar(d)
-	else: p._pedir("h_seta", [DIRS.find(d)])
+	else: p._pedir("h_seta", [el, DIRS.find(d)])
 const DIRS := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 var _st := -1
 var _st_t := 0.0
@@ -350,9 +357,9 @@ func seta(d: int) -> void: _st = d; _st_t = 1.0; Som.tocar("voto", 0.0, 1.2)
 func _desenhar_seta(c: Vector2, d: int, r: float, cor: Color) -> void:
 	var v := Vector2(DIRS[d]); var o := v.orthogonal(); _tela.draw_colored_polygon(PackedVector2Array([c + v * r, c + o * r * 0.8, c + o * r * 0.32, c + o * r * 0.32 - v * r * 0.8, c - o * r * 0.32 - v * r * 0.8, c - o * r * 0.32, c - o * r * 0.8]), cor)
 func _clk_guia(q: Vector2, on: bool) -> void:
-	if on: for i in 4: if q.distance_to(_ps(i)) < 48: p._pedir("h_seta", [i])
+	if on: for i in 4: if q.distance_to(_ps(i)) < 48: p._pedir("h_seta", [el, i])
 func _ps(i: int) -> Vector2: return Vector2(1200, 310) + Vector2(DIRS[i]) * 72
-func _avisa() -> void: if p: p._pedir("h_cego", [_d.c.x, _d.c.y])
+func _avisa() -> void: if p: p._pedir("h_cego", [el, _d.c.x, _d.c.y])
 func _andar(d: Vector2i) -> void:
 	var n: Vector2i = _d.c + d
 	if not _d.ab.has([_d.c, n]): _errou(); _d.c = Vector2i.ZERO; _d.tr = [Vector2i.ZERO]; _d.vez += 1; _avisa(); return
@@ -371,7 +378,7 @@ func _estrela(c: Vector2) -> void:
 	for i in 10: q.append(c + Vector2.from_angle(-PI / 2 + i * TAU / 10 + sin(_t) * 0.2) * (36 if i % 2 == 0 else 16))
 	_tela.draw_colored_polygon(q, T.AMARELO)
 func _ini_guia() -> void: _d = {"ab": _labirinto(7, 5, semente)}
-func _des_guia() -> void: _paredes(Vector2(240, 10), 120, 7, 5, _d.ab, Color("ff7a4a")); _ponto(p.cego_pos if p else Vector2i.ZERO); _estrela(Vector2(240 + 6.5 * 120, 10 + 4.5 * 120))
+func _des_guia() -> void: _paredes(Vector2(240, 10), 120, 7, 5, _d.ab, Color("ff7a4a")); _ponto(p.cego_pos.get(ti, Vector2i.ZERO) if p else Vector2i.ZERO); _estrela(Vector2(240 + 6.5 * 120, 10 + 4.5 * 120))
 
 func _ponto(c: Vector2i) -> void:
 	var q := Vector2(240, 10) + (Vector2(c) + Vector2(0.5, 0.5)) * 120.0; _tela.draw_circle(q, 30, Color("2f7be8")); _olhos(q, 28); _st_t = maxf(_st_t - 0.02, 0.0); _txt(Vector2(1200, 170), "Mandar seta", 24)

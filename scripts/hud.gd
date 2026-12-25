@@ -84,9 +84,11 @@ func _draw() -> void:
 	var nl := 0; var ne := 0
 	for q in p.tarefas:
 		if q.dono == Rede.meu_id(): nl += 1
-		elif q.dono == 0 and not q.get("fora", false): ne += 1
+		elif p.minha_dupla(q): ne += 1
 	if j.no_duto >= 0: return
-	draw_rect(Rect2(10, 50, 520, 44 + nl * 21 + (34 + ne * 20 if ne > 0 else 0)), Color(0.02, 0.03, 0.07, 0.62))
+	var lg := 520.0
+	for q in p.tarefas: if p.minha_dupla(q): lg = maxf(lg, _f.get_string_size("%s: %s" % [p.nome_sala(q.sala), p.nome_tarefa(q)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 26)
+	draw_rect(Rect2(10, 50, lg, 44 + nl * 21 + (34 + ne * 20 if ne > 0 else 0)), Color(0.02, 0.03, 0.07, 0.62))
 	var y := 74.0; _txt(Vector2(20, y), ("SABOTADOR: finja estas tasks" if p.sou_sab else "SUAS TASKS") if j.vivo else "ANJINHO: termine suas tasks", 17, T.VERMELHO if p.sou_sab else T.LINHA); y += 24
 	var mudo: bool = p.emergs.has("radio") and not p.sou_sab
 	if mudo: _txt(Vector2(20, y), "Sem sinal...", 17, T.VERMELHO); y += 24
@@ -94,9 +96,9 @@ func _draw() -> void:
 		if q.dono == Rede.meu_id(): _txt(Vector2(20, y), "%s: %s" % [p.nome_sala(q.sala), p.NOMES[q.tipo]], 16, T.VERDE if q.feita else Color.WHITE); y += 21
 	y += 8
 	if not mudo and ne > 0:
-		_txt(Vector2(20, y), "TASKS EM EQUIPE", 17, T.AMARELO); y += 23
+		_txt(Vector2(20, y), "SUAS TASKS DE DUPLA", 17, T.AMARELO); y += 23
 		for q in p.tarefas:
-			if q.dono == 0 and not q.get("fora", false): _txt(Vector2(20, y), "%s: %s" % [p.nome_sala(q.sala), p.NOMES[q.tipo]], 15, T.VERDE if q.feita else Color(1, 0.92, 0.75)); y += 20
+			if p.minha_dupla(q): _txt(Vector2(20, y), "%s: %s" % [p.nome_sala(q.sala), p.nome_tarefa(q)], 15, T.VERDE if q.feita else Color(1, 0.92, 0.75)); y += 20
 	# emergências
 	var ya := 82.0; var pisca := fmod(Time.get_ticks_msec() * 0.002, 1.0) < 0.6
 	for k in p.emergs:
@@ -112,7 +114,9 @@ func _draw() -> void:
 		draw_circle(c, 3.4, Color(0, 0, 0, 0.45)); draw_circle(c, 2.2, cor)
 		for i in 4: var a := _giro + PI / 4 + i * PI / 2; draw_arc(c, r, a - 0.42, a + 0.42, 12, Color(0, 0, 0, 0.45), 5.0, true); draw_arc(c, r, a - 0.42, a + 0.42, 12, cor, 2.4, true)
 		var cb := T.LINHA if ar.carga > 0.3 and not ar.recarregando else T.VERMELHO; _barra(Rect2(c.x - 170, s.y - 50, 340, 16), ar.carga, cb); _txt(Vector2(c.x, s.y - 62), "SEM ENERGIA" if ar.sem_energia else ("RECARREGANDO..." if ar.recarregando else "ARMA DE GRAVIDADE"), 14, Color.WHITE, 1)
-	if p.prog.get("casal", 0.0) > 0.02: _txt(Vector2(c.x, s.y - 172), "Segurem os dois objetos nos círculos!", 20, T.VERDE, 1); _barra(Rect2(c.x - 140, s.y - 164, 280, 12), p.prog.casal, T.VERDE)
+	for q in p.tarefas:
+		if q.tipo != "casal" or q.feita or p.prog.get("c%d" % q.i, 0.0) <= 0.02 or p.sala_de(j.global_position) != q.sala: continue
+		_txt(Vector2(c.x, s.y - 172), "Segurem os dois objetos nos círculos!", 20, T.VERDE, 1); _barra(Rect2(c.x - 140, s.y - 164, 280, 12), p.prog["c%d" % q.i], T.VERDE)
 	# interação
 	if dica != "" and j.no_duto < 0: _txt(Vector2(c.x, s.y - 130), ("[%s]  " % Config.tecla("interagir") if dica_tecla else "") + dica, 23, Color.WHITE, 1)
 	if barra_acao >= 0.0: _barra(Rect2(c.x - 140, s.y - 116, 280, 14), barra_acao, T.AMARELO)

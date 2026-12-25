@@ -16,6 +16,8 @@ var _quadro: PanelContainer
 var _placas := {}
 var _vez := 0
 var _ult_seg := -1
+var _botao: Node3D        # botão vermelho na cabeça de quem denunciou o corpo
+var _denunciou := 0
 
 
 ## Os móveis perto da câmera deixam de sumir enquanto estamos sentados.
@@ -36,6 +38,8 @@ func abrir(ordem: Array, quem: int, corpo: int) -> void:
 		if j == null: continue
 		var i := int(k * 10.0 / ordem.size()); var a := TAU * i / 10.0; j.posicionar(c + Vector3(sin(a) * 5.0, 0.0, cos(a) * 5.0), a + PI); j.assento = i; j.armar(false)
 		var pl := p._placa(c + Vector3(sin(a) * 5.0, 2.35, cos(a) * 5.0), j.info.nome, Config.CORES[j.info.cor].lightened(0.3), 0.0034) as Label3D; pl.visible = not j.local; _placas[ordem[k]] = pl; j._nome.visible = false
+	_denunciou = quem if corpo != 0 else 0
+	if _denunciou != 0 and p.jogador(quem): _por_botao(quem)
 	var eu: Node3D = p.eu()
 	if eu and eu.vivo:
 		var a: float = TAU * eu.assento / 10.0; eu.boneco.visible = false; p.camera.fixar(Transform3D(Basis(), c + Vector3(sin(a) * 5.05, 1.62, cos(a) * 5.05)).looking_at(c + Vector3(0, 1.0, 0)), Vector2(1.5, 0.5), 68.0)
@@ -44,9 +48,19 @@ func abrir(ordem: Array, quem: int, corpo: int) -> void:
 	var v := T.coluna(2); v.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); v.offset_top = 16; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; _ui.add_child(v)
 	_titulo = T.rotulo("REUNIÃO DE EMERGÊNCIA" if corpo == 0 else "CORPO ENCONTRADO!", 38, T.VERMELHO, true); v.add_child(_titulo); _tempo = T.rotulo("", 44, Color.WHITE, true); v.add_child(_tempo)
 	var nq: String = Rede.jogadores.get(quem, {}).get("nome", "?"); _sub = T.rotulo("%s chamou todo mundo" % nq if corpo == 0 else "%s encontrou o corpo de %s" % [nq, Rede.jogadores.get(corpo, {}).get("nome", "?")], 22, T.AMARELO, true); v.add_child(_sub)
+	if _denunciou == Rede.meu_id(): _sub.text = "Você encontrou o corpo de %s: todos veem o botão vermelho na sua cabeça" % Rede.jogadores.get(corpo, {}).get("nome", "?")
 	p.hud.chat.reparent(_ui)
 	if not p.hud.chat.mudou.is_connected(_ajeitar): p.hud.chat.mudou.connect(_ajeitar)
 
+
+func _por_botao(id: int) -> void:
+	var m := func(c: Color, luz: float) -> StandardMaterial3D: var q := StandardMaterial3D.new(); q.albedo_color = c; q.roughness = 0.35; q.emission_enabled = luz > 0.0; q.emission = c; q.emission_energy_multiplier = luz; return q
+	_botao = Node3D.new(); p.jogador(id).boneco._head.add_child(_botao); _botao.position = Vector3(0, 0.62, 0)
+	var b := MeshInstance3D.new(); var bc := CylinderMesh.new(); bc.top_radius = 0.2; bc.bottom_radius = 0.25; bc.height = 0.12; b.mesh = bc; b.material_override = m.call(Color("ffcf2e"), 0.0); _botao.add_child(b)
+	var c := MeshInstance3D.new(); var cc := SphereMesh.new(); cc.radius = 0.17; cc.height = 0.3; c.mesh = cc; c.material_override = m.call(Color("ff1a1a"), 1.6); c.position.y = 0.08; _botao.add_child(c)
+	var l := OmniLight3D.new(); l.light_color = Color("ff2020"); l.light_energy = 1.2; l.omni_range = 1.6; l.position.y = 0.4; _botao.add_child(l)
+	var t := _botao.create_tween().set_loops(); t.tween_property(c, "scale", Vector3(1, 0.55, 1), 0.35); t.parallel().tween_property(l, "light_energy", 0.3, 0.35); t.tween_property(c, "scale", Vector3.ONE, 0.35); t.parallel().tween_property(l, "light_energy", 1.6, 0.35)
+	if _placas.has(id): _placas[id].position.y += 0.35
 
 ## Com o chat aberto, os cartões vão para o lado para não ficar um em cima do outro.
 var _centro_votos: Control
@@ -63,6 +77,7 @@ func _abrir_votos() -> void:
 		var cx := T.coluna(3); cx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8); cx.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(cx)
 		var f := TextureRect.new(); f.texture = p.fotos.fotos[id]; f.custom_minimum_size = Vector2(0, 138); f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; f.mouse_filter = Control.MOUSE_FILTER_IGNORE; f.modulate = Color.WHITE if vivo else Color(0.3, 0.3, 0.35); cx.add_child(f)
 		var n := T.rotulo(d.nome + (" (você)" if id == Rede.meu_id() else ""), 17, Config.CORES[d.cor].lightened(0.3), true); n.clip_text = true; cx.add_child(n); var s := HFlowContainer.new(); s.alignment = FlowContainer.ALIGNMENT_CENTER; s.mouse_filter = Control.MOUSE_FILTER_IGNORE; cx.add_child(s)
+		if id == _denunciou: var bv := Panel.new(); bv.add_theme_stylebox_override("panel", T.caixa(Color("ff1a1a"), T.AMARELO, 3, 15, 0)); bv.size = Vector2(30, 30); bv.position = Vector2(156, 10); bv.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(bv)
 		if not vivo: s.add_child(T.rotulo("MORTO", 15, T.VERMELHO))
 		b.pressed.connect(votar.bind(id)); _cartoes[id] = {"b": b, "s": s, "cor": Config.CORES[d.cor]}
 	var ps := T.botao("PASSAR", votar.bind(0), 0, 24); ps.focus_mode = Control.FOCUS_NONE; ps.disabled = not posso; v.add_child(ps); var sp := HFlowContainer.new(); sp.alignment = FlowContainer.ALIGNMENT_CENTER; v.add_child(sp); _cartoes[0] = {"b": ps, "s": sp, "cor": T.LINHA}
@@ -150,6 +165,8 @@ func _nuvem(pos: Vector3, cor: Color, n: int, vel: float) -> void:
 
 
 func _limpar() -> void:
+	if is_instance_valid(_botao): _botao.queue_free()
+	_botao = null
 	for id in _placas: _placas[id].queue_free()
 	_placas = {}; _cartoes = {}; _quadro = null
 	if _ui:

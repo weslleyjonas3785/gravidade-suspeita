@@ -38,6 +38,12 @@ func _ready() -> void:
 	_pronto = true
 
 
+## O reator mudou de lugar: atualiza por onde dá para andar.
+func mudou_obstaculo(de: Vector3, para: Vector3) -> void:
+	while not _pronto: await get_tree().physics_frame
+	for q in [[de, false], [para, true]]:
+		for x in range(-3, 4): for y in range(-3, 4): _g.set_point_solid(Vector2i(roundi(q[0].x / CEL) + x, roundi(q[0].z / CEL) + y), q[1])
+
 func _livre(v: Vector3) -> Vector2i:
 	var c := Vector2i(roundi(v.x / CEL), roundi(v.z / CEL)).clamp(Vector2i(-132, -86), Vector2i(131, 85))
 	for r in 9:
@@ -132,13 +138,13 @@ func _chegou(id: int, j: CharacterBody3D, e: Dictionary, delta: float) -> void:
 			if el.is_empty(): _largar(id); return
 			if (el.tipo == "valvula" and p.EM_DUPLA.keys().any(func(k): return p.emergs.has(k) and p.EM_DUPLA[k] == el.sala)) or e.fazer == "coop":
 				if e.seg == "": e.seg = e.alvo; p.h_segurar(id, e.alvo, true)
-				if e.t > (12.0 if e.fazer == "emerg" else 9.0): _largar(id)
+				if e.t > (12.0 if e.fazer == "emerg" else (45.0 if _alguem("pedal", p.coop_de(e.alvo).get("el", "?")) else 9.0)) or (e.fazer == "coop" and p.coop_de(e.alvo).is_empty()): _largar(id)
 			elif e.t > {"valvula": 3.0, "disjuntor": 4.0, "porta": 5.0}.get(el.tipo, 1.0): p.h_segurou(id, e.alvo); _largar(id)
 		"codigo":
-			if e.t > 12.0: p.h_labirinto(id); _largar(id)
+			if e.t > 12.0: p.h_labirinto(id, e.alvo); _largar(id)
 		"pedal":
-			if fmod(e.t, 0.3) < delta: p.h_pedala(id)
-			if e.t > 16.0: _largar(id)
+			if fmod(e.t, 0.3) < delta: p.h_pedala(id, e.alvo)
+			if e.t > (45.0 if _alguem("coop", p.coop_de(e.alvo).get("el2", "?")) else 16.0) or p.coop_de(e.alvo).is_empty(): _largar(id)
 		"casal": _casal(id, j, e)
 		"escalar": _escalar(id, j, e)
 		"puxar":
@@ -190,25 +196,35 @@ func _pensar(id: int, j: CharacterBody3D, e: Dictionary) -> void:
 		var t: Dictionary = minhas.pick_random(); e.dur = randf_range(7, 15); _mandar(id, t.el, "task", p.els[t.el].pos)
 
 
+func _alguem(fazer: String, alvo: String) -> bool: return _b.values().any(func(q): return q.fazer == fazer and q.alvo == alvo)
+func _gente_perto(v: Vector3, l: float) -> bool: return p.vivos_nos().any(func(h): return not h.bot and h.global_position.distance_to(v) < l)
+func _folga(id: int) -> bool: return _b.has(id) and p.jogs.has(id) and p.jogs[id].vivo and not p.jogs[id].atordoado and _b[id].fazer in ["", "task"]
+
 ## Completa a parte que falta quando um humano está tentando uma task em equipe.
 func _ajudar(id: int) -> bool:
 	var j: Node3D = p.jogs[id]
 	for t in p.tarefas:
 		if t.dono != 0 or t.feita or t.get("fora", false): continue
 		if t.tipo == "gerador":
-			var chave: bool = p.h_segurando.get("dupB", {}).size() > 0; var pedalando: bool = _b.values().any(func(q): return q.fazer == "pedal")
-			if chave and not pedalando and p.h_energia < 0.3 and _perto_de(p.els.dupA.pos) == id: _mandar(id, "dupA", "pedal", p.els.dupA.pos); return true
-			if p.h_energia > 0.05 and not chave and not _b.values().any(func(q): return q.alvo == "dupB") and _perto_de(p.els.dupB.pos) == id: _mandar(id, "dupB", "coop", p.els.dupB.pos); return true
-			if not pedalando and randf() < 0.003: _mandar(id, "dupA", "pedal", p.els.dupA.pos); return true
-		elif t.tipo == "cego" and randf() < 0.003: _mandar(id, "teclado", "codigo", p.els.teclado.pos); return true
+			var chave: bool = p.h_segurando.get(t.el2, {}).size() > 0; var pedalando := _alguem("pedal", t.el); var en: float = p.h_energia.get(t.i, 0.0)
+			if chave and not pedalando and en < 0.3 and _perto_de(p.els[t.el].pos) == id: _mandar(id, t.el, "pedal", p.els[t.el].pos); return true
+			if en > 0.05 and not chave and not _alguem("coop", t.el2) and _perto_de(p.els[t.el2].pos) == id: _mandar(id, t.el2, "coop", p.els[t.el2].pos); return true
+			# dupla de robôs: combinam e vão juntos
+			if id in t.dupla and not p._com_gente(t.dupla) and randf() < 0.012 and _folga(id):
+				var o: int = t.dupla[0] if t.dupla[1] == id else t.dupla[1]
+				if _folga(o): _mandar(id, t.el, "pedal", p.els[t.el].pos); _mandar(o, t.el2, "coop", p.els[t.el2].pos); return true
+		elif t.tipo == "cego":
+			if _alguem("codigo", t.el): continue
+			if (id in t.dupla and not p._com_gente(t.dupla) and randf() < 0.012) or ((_gente_perto(p.els[t.el].pos, 4.0) or _gente_perto(p.els[t.el2].pos, 4.0)) and randf() < 0.15 and _perto_de(p.els[t.el].pos) == id): _mandar(id, t.el, "codigo", p.els[t.el].pos); return true
 		elif t.tipo == "casal":
 			for o in p.objetos.lista:
 				if o.pesado or not o.seguro_por.keys().any(func(q): return p.jogs.has(q) and not p.jogs[q].bot): continue
 				for k in 2:
-					if Vector2(o.global_position.x - p.els["casal%d" % k].pos.x, o.global_position.z - p.els["casal%d" % k].pos.z).length() > 3.0 or _perto_de(p.els["casal%d" % (1 - k)].pos) != id: continue
-					var m := -1; var md := 99.0; var z: Vector3 = p.els["casal%d" % (1 - k)].pos
+					var c1: Vector3 = t["pos2" if k else "pos"]; var z: Vector3 = t["pos" if k else "pos2"]
+					if Vector2(o.global_position.x - c1.x, o.global_position.z - c1.z).length() > 2.0 or _alguem("casal", t.el) or _alguem("casal", t.el2) or _perto_de(z) != id: continue
+					var m := -1; var md := 99.0
 					for q in p.objetos.lista: if not q.pesado and q != o and q.seguro_por.is_empty() and q.global_position.distance_to(z) < md: md = q.global_position.distance_to(z); m = q.indice
-					_mandar(id, "casal%d" % (1 - k), "casal", z + Vector3(0, 0, 3.4)); _b[id].obj = m; return true
+					_mandar(id, t["el" if k else "el2"], "casal", z + Vector3(0, 0, 3.4)); _b[id].obj = m; return true
 		elif t.tipo in ["altura", "meia"]:
 			var al: Dictionary = p.els[t.el]
 			# um humano ergueu um móvel perto da alavanca média: um bot corre, pula, agarra e sobe
@@ -239,7 +255,7 @@ func _ajudar(id: int) -> bool:
 				_buscar(id, t.el, "degrau", o2); return true
 		elif t.tipo == "cofre":
 			for o in p.objetos.lista:
-				if o.pesado and o.seguro_por.size() == 1 and not o.seguro_por.has(id) and _perto_de(o.global_position) == id: _mandar(id, "zcofre", "cofre", o.global_position + (j.global_position - o.global_position).normalized() * 5.0); _b[id].obj = o.indice; return true
+				if o.pesado and o.seguro_por.size() == 1 and not o.seguro_por.has(id) and _perto_de(o.global_position) == id: _mandar(id, t.el, "cofre", o.global_position + (j.global_position - o.global_position).normalized() * 5.0); _b[id].obj = o.indice; return true
 	return false
 
 ## Móvel solto mais perto que serve de degrau.
@@ -298,7 +314,7 @@ func _escalar(id: int, j: CharacterBody3D, e: Dictionary) -> void:
 
 ## Segura um objeto em cima do outro círculo.
 func _casal(id: int, j: CharacterBody3D, e: Dictionary) -> void:
-	if e.obj < 0 or e.t > 22.0 or p.coop_de("casal0").is_empty(): _largar(id); return
+	if e.obj < 0 or e.t > 22.0 or p.coop_de(e.alvo).is_empty(): _largar(id); return
 	var o: Node3D = p.objetos.lista[e.obj]
 	if not o.seguro_por.has(id) and not p.objetos.pegar(id, e.obj): _largar(id); return
 	p.objetos.mover(id, p.els[e.alvo].pos + Vector3.UP * 2.0); j.olhar_bot = o.centro(); j.arma.ponto = o.centro(); j.arma.ligar(true)
