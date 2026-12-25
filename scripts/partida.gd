@@ -17,7 +17,7 @@ const REGA := ["SalaMedica", "Laboratorio", "Refeitorio", "SalaCentral"]
 const NOMES := {
 	"cabo": "Puxar o cabo e ligar do outro lado da sala", "mangueira": "Levar a mangueira até a planta com sede", "chao": "Chão maluco: pise nos quadrados acesos",
 	"nucleo": "Acalmar o núcleo", "orbita": "Estilingue espacial", "pilha": "Guindaste bêbado", "ima": "Pescaria de parafusos", "gosmas": "Creche de gosmas", "robo": "Reanimar o robô", "vazamento": "Martelar vazamentos", "sopa": "Sopa sem gravidade", "rato": "Rato-robô no escuro", "danca": "O robô fora do ritmo",
-	"altura": "Puxar a alavanca lá no alto (alguém te levanta)", "gerador": "Pedalar o gerador + ligar a chave na Segurança", "cofre": "Levar o reator dourado à área verde (2 armas)", "cego": "Labirinto invisível, guiado pela Sala Médica", "casal": "2 objetos flutuando nos 2 círculos ao mesmo tempo",
+	"altura": "Alavanca ALTA: 2 amigos erguem 2 móveis, suba de um para o outro", "meia": "Alavanca média: 1 amigo ergue um móvel, pule, agarre e suba", "anjo": "Alavanca no alto: voe até ela e puxe", "gerador": "Pedalar o gerador + ligar a chave na Segurança", "cofre": "Levar o reator dourado à área verde (2 armas)", "cego": "Labirinto invisível, guiado pela Sala Médica", "casal": "2 objetos flutuando nos 2 círculos ao mesmo tempo",
 }
 const EMERG := {
 	"inundacao": {"nome": "INUNDAÇÃO", "tempo": 50.0, "dica": "Fechem as 2 válvulas azuis"}, "portas": {"nome": "PORTAS TRANCADAS", "tempo": 45.0, "dica": "Segure E em uma das barreiras"},
@@ -34,7 +34,11 @@ const EMERG := {
 }
 const COM_SALA := ["inundacao", "portas", "gas", "curto"]
 ## Só desligam com duas pessoas segurando, ao mesmo tempo, as duas válvulas da sala.
+const MEIAS := [0, 2]
 const EM_DUPLA := {"caldeira": "SalaDaCaldeira", "festa": "Armazem", "sono": "SalaMedica", "piriri": "Refeitorio", "malucos": "Oficina"}
+## Fantasma: segundos para poder assombrar de novo, e a que distância.
+const RECARGA_SUSTO := 120.0
+const ALCANCE_SUSTO := 3.0
 const PENA := {"caldeira": 120, "inundacao": 60, "portas": 30}
 ## O que o sabotador pode estragar em cada sala (duas coisas, cada uma no máximo USOS vezes por partida).
 const USOS := 2
@@ -62,6 +66,8 @@ var corpos := {}
 var prog := {}            # progresso das ações em dupla
 var recarga_matar := 0.0
 var recarga_sab := 0.0
+var recarga_susto := 0.0   # fantasma: falta quanto para assombrar de novo
+var h_susto := {}
 var reunioes_restantes := 1
 
 var camera: Camera3D
@@ -174,7 +180,7 @@ func _montar() -> void:
 		var d: Dictionary = pontos.cabos[i]; var rega: bool = d.sala in REGA; var a: Vector3 = P.call(d.a) + N.call(d.a) * 0.6; var b: Vector3 = P.call(d.b) + N.call(d.b) * 0.6
 		_el("k%d" % i, "tarefa", a + N.call(d.a) * 0.3, d.sala, _movel("torneira" if rega else "carretel", a, d.a.ry)); els["k%d" % i].puxa = "mangueira" if rega else "cabo"; _el("k%db" % i, "encaixe", b + N.call(d.b) * 0.3, d.sala, _movel("planta_sede" if rega else "tomada", b, d.b.ry))
 	for i in pontos.altos.size():
-		var d: Dictionary = pontos.altos[i]; var b: Vector3 = P.call(d); _movel("plataforma", b, d.ry); var n := _movel("alavanca", b + N.call(d) * 0.5 + Vector3(0, 4.4, 0), d.ry); _el("alto%d" % i, "alto", b + N.call(d) * 0.8 + Vector3(0, 4.4, 0), d.sala, n)
+		var d: Dictionary = pontos.altos[i]; var b: Vector3 = P.call(d); var y := altura_de(i); _movel("plataforma", b + Vector3(0, y - 4.4, 0), d.ry); var n := _movel("alavanca", b + N.call(d) * 0.5 + Vector3(0, y, 0), d.ry); _el("alto%d" % i, "alto", b + N.call(d) * 0.8 + Vector3(0, y, 0), d.sala, n)
 	for i in pontos.dutos.size(): var d: Dictionary = pontos.dutos[i]; _el("d%d" % i, "duto", P.call(d) + N.call(d) * 0.4, d.sala, _movel("duto", P.call(d), d.ry), 2.6); els["d%d" % i].ry = d.ry
 	for i in pontos.valvulas.size(): var d: Dictionary = pontos.valvulas[i]; _el("v%d" % i, "valvula", P.call(d) + N.call(d) * 0.4, d.sala, _movel("valvula", P.call(d), d.ry))
 	var dj: Dictionary = pontos.disjuntor; _el("disj", "disjuntor", P.call(dj) + N.call(dj) * 0.4, dj.sala, _movel("disjuntor", P.call(dj) + N.call(dj) * 0.15, dj.ry)); _placa(P.call(dj) + N.call(dj) * 0.3 + Vector3(0, 2.6, 0), "QUADRO DE LUZ", T.AMARELO, 0.0032)
@@ -235,7 +241,7 @@ func _sortear_tarefas() -> Array:
 	# pelo menos uma alavanca no alto, que é a marca do jogo
 	for i in coop.size(): if coop[i].begins_with("alto"): coop.push_front(coop.pop_at(i)); break
 	for k in mini(Rede.regras.tarefas_coop, coop.size()):
-		var c: String = coop[k]; var el: String = {"cofre": "zcofre", "gerador": "dupA", "cego": "teclado", "casal": "casal0"}.get(c, c); res.append({"i": res.size(), "dono": 0, "tipo": "altura" if c.begins_with("alto") else c, "el": el, "sala": els[el].sala, "feita": false})
+		var c: String = coop[k]; var el: String = {"cofre": "zcofre", "gerador": "dupA", "cego": "teclado", "casal": "casal0"}.get(c, c); res.append({"i": res.size(), "dono": 0, "tipo": ("meia" if altura_de(int(c.substr(4))) < 4.0 else "altura") if c.begins_with("alto") else c, "el": el, "sala": els[el].sala, "feita": false})
 	return res
 
 @rpc("authority", "reliable")
@@ -263,6 +269,7 @@ func _process(delta: float) -> void:
 	var j := eu()
 	if fase == "jogo": tempo = maxf(tempo - delta, 0.0)
 	recarga_matar = maxf(recarga_matar - (delta if fase == "jogo" else 0.0), 0.0); recarga_sab = maxf(recarga_sab - (delta if fase == "jogo" else 0.0), 0.0)
+	recarga_susto = maxf(recarga_susto - delta, 0.0)
 	for t in emergs: emergs[t].resta = maxf(emergs[t].resta - (delta if fase == "jogo" else 0.0), 0.0)
 	_visual_emerg(delta); _escurecer(delta)
 	if j == null: return
@@ -285,12 +292,18 @@ func _procurar(j: CharacterBody3D) -> void:
 		if a.is_empty(): continue
 		var nota: float = l - (4.0 if e.tipo == "corpo" else 0.0) + (3.0 if e.tipo == "botao" else 0.0)
 		if nota < melhor: melhor = nota; _foco = id; _acao_foco = a
+	if j.vivo or recarga_susto > 0.0: return
+	for o in vivos_nos(): # fantasma perto de alguém vivo
+		var l: float = o.global_position.distance_to(jp)
+		if o.no_duto < 0 and l < ALCANCE_SUSTO and l < melhor: melhor = l; _foco = "susto%d" % o.id; _acao_foco = {"texto": "ASSOMBRAR " + str(o.info.nome).to_upper(), "modo": "toque"}
 
 
 func minha_tarefa(el: String) -> Dictionary:
 	for t in tarefas:
 		if t.el == el and t.dono == Rede.meu_id() and not t.feita: return t
 	return {}
+## Metade das alavancas fica a meia altura (um amigo basta); as outras são altas (precisa de dois).
+func altura_de(i: int) -> float: return 3.2 if i in MEIAS else 4.4
 func coop_de(el: String) -> Dictionary:
 	for t in tarefas:
 		if t.dono == 0 and t.el == el and not t.feita and not t.get("fora", false): return t
@@ -307,7 +320,7 @@ func _acao(id: String, e: Dictionary) -> Dictionary:
 			if curtos.get(id, 0) > Time.get_ticks_msec(): return {"texto": "EM CURTO! Espere um pouco", "modo": "nada"}
 			return {"texto": NOMES[t.tipo], "modo": "toque"}
 		"encaixe": if cabos.has(Rede.meu_id()) and cabos[Rede.meu_id()].el + "b" == id: return {"texto": "LIGAR O CABO" if cabos[Rede.meu_id()].tipo == "cabo" else "REGAR A PLANTA", "modo": "toque"}
-		"alto": if vivo and not coop_de(id).is_empty(): return {"texto": "Segure para puxar a alavanca", "modo": "segurar", "tempo": 3.0}
+		"alto": if (vivo and not coop_de(id).is_empty()) or (not vivo and not minha_tarefa(id).is_empty()): return {"texto": "Segure para puxar a alavanca", "modo": "segurar", "tempo": 3.0}
 		"especial":
 			if not vivo: return {}
 			if id == "dupA" and not coop_de("dupA").is_empty(): return {"texto": "Aperte sem parar para pedalar o gerador!", "modo": "pedal", "grupo": "energia"}
@@ -380,6 +393,7 @@ func vitima() -> Node3D:
 
 
 func _usar(id: String) -> void:
+	if id.begins_with("susto"): _pedir("h_assombra", [int(id.substr(5))]); return
 	var e: Dictionary = els[id]
 	match e.tipo:
 		"tarefa": _pedir("h_abrir", [id])
@@ -431,7 +445,7 @@ func _fechar_pausa() -> void:
 
 # ================= pedidos ao anfitrião =================
 ## Todo pedido passa por aqui: o anfitrião executa h_*(quem, ...).
-const PEDIDOS := ["h_segurar", "h_segurou", "h_abrir", "h_concluir", "h_duto", "h_duto_sair", "h_duto_ir", "h_mata", "h_reuniao", "h_sabota", "h_vota", "h_labirinto", "h_pedala", "h_liga", "h_seta", "h_cego"]
+const PEDIDOS := ["h_segurar", "h_segurou", "h_abrir", "h_concluir", "h_duto", "h_duto_sair", "h_duto_ir", "h_mata", "h_reuniao", "h_sabota", "h_vota", "h_labirinto", "h_pedala", "h_liga", "h_seta", "h_cego", "h_assombra"]
 func _pedir(f: String, args: Array) -> void:
 	if Rede.anfitriao(): callv(f, [Rede.meu_id()] + args)
 	else: _pedido.rpc_id(1, f, args)
@@ -448,13 +462,32 @@ func _pedido(f: String, args: Array) -> void:
 func _perto(id: int, el: String, folga := 2.5) -> bool:
 	return els.has(el) and jogs.has(id) and jogs[id].global_position.distance_to(els[el].pos) < els[el].alcance + folga
 
+## O fantasma assombra: só a vítima ouve. Depois precisa esperar RECARGA_SUSTO.
+func h_assombra(id: int, alvo: int) -> void:
+	if fase != "jogo" or jogs[id].vivo or not jogs.has(alvo) or not jogs[alvo].vivo or Time.get_ticks_msec() < h_susto.get(id, 0): return
+	if jogs[id].global_position.distance_to(jogs[alvo].global_position) > ALCANCE_SUSTO + 1.5: return
+	h_susto[id] = Time.get_ticks_msec() + int(RECARGA_SUSTO * 1000.0) - 1000
+	if alvo == 1: _buuu()
+	elif jogs[alvo].bot: bots.assustar(alvo)
+	else: _buuu.rpc_id(alvo)
+	if id == 1: _assombrei(alvo)
+	elif not jogs[id].bot: _assombrei.rpc_id(id, alvo)
+@rpc("authority", "reliable")
+func _buuu() -> void: Som.tocar("buu", 3.0)
+@rpc("authority", "reliable")
+func _assombrei(alvo: int) -> void: recarga_susto = RECARGA_SUSTO; hud.aviso("Você assombrou %s!" % (jogs[alvo].info.nome if jogs.has(alvo) else "?"), T.LINHA)
+
 func h_segurar(id: int, el: String, on: bool) -> void:
 	if not h_segurando.has(el): h_segurando[el] = {}
 	if on and fase == "jogo" and _perto(id, el) and jogs[id].vivo and not jogs[id].atordoado: h_segurando[el][id] = true
 	else: h_segurando[el].erase(id)
 
 func h_segurou(id: int, el: String) -> void:
-	if fase != "jogo" or not _perto(id, el) or not jogs[id].vivo: return
+	if fase != "jogo" or not _perto(id, el): return
+	if not jogs[id].vivo: # fantasma: só puxa a alavanca do alto que ficou para ele, e precisa voar até lá
+		if els[el].tipo == "alto" and absf(jogs[id].global_position.y - els[el].pos.y) < 2.3:
+			for t in tarefas: if t.dono == id and t.el == el and not t.feita: _conclui(id, t.i); return
+		return
 	match els[el].tipo:
 		"valvula":
 			if emergs.has("inundacao") and emergs.inundacao.sala == els[el].sala and not el in emergs.inundacao.feitas:
@@ -466,7 +499,7 @@ func h_segurou(id: int, el: String) -> void:
 		"alto":
 			var t := coop_de(el)
 			if t.is_empty(): return
-			if Time.get_ticks_msec() > jogs[id].carona_ate: _recado(id, "Travada! Você precisa subir com a ajuda de alguém"); return
+			if Time.get_ticks_msec() > jogs[id].carona_ate: _recado(id, "Travada! Suba agarrando um móvel que um amigo está segurando"); return
 			_feita.rpc(t.i); _progresso(); _verificar()
 
 func h_abrir(id: int, el: String) -> void:
@@ -481,7 +514,7 @@ func h_abrir(id: int, el: String) -> void:
 	else: _pode_abrir.rpc_id(id, el)
 
 func h_concluir(id: int, i: int) -> void:
-	if fase != "jogo" or i < 0 or i >= tarefas.size() or tarefas[i].dono != id or tarefas[i].feita or tarefas[i].tipo in PUXAR: return
+	if fase != "jogo" or i < 0 or i >= tarefas.size() or tarefas[i].dono != id or tarefas[i].feita or tarefas[i].tipo in PUXAR or tarefas[i].tipo == "anjo": return
 	if not jogs[id].bot and id != 1: # só vale se abriu o painel, ficou o tempo mínimo e está perto
 		var a: Dictionary = h_aberta.get(id, {}); var el: String = tarefas[i].el
 		if a.get("el", "") != el or Time.get_ticks_msec() - a.t < (4000 if tarefas[i].tipo == "chao" else 1000) or not _perto(id, el, 5.0): Guarda.falta(id, "concluir task sem fazer", 2); return
@@ -543,12 +576,25 @@ func _feita(i: int) -> void:
 	if minha or t.dono == 0: Som.tocar("tarefa_ok"); hud.aviso(("EQUIPE: " if t.dono == 0 else "") + NOMES[t.tipo] + " - CONCLUÍDA!", T.VERDE)
 	_marcar_zonas()
 
-## Com pouca gente viva não dá mais para subir nas plataformas: essas tasks saem da conta.
+## Alguém morreu: as tasks em dupla que faltavam saem da lista de todos. Sobram só as individuais.
 @rpc("authority", "call_local", "reliable")
-func _dispensa(i: int) -> void: tarefas[i].fora = true
-func _checar_altas() -> void:
-	if jogs.keys().filter(func(q): return jogs[q].vivo and not q in h_sabs).size() >= 3: return
-	for t in tarefas: if t.dono == 0 and t.tipo == "altura" and not t.feita and not t.get("fora", false): _dispensa.rpc(t.i)
+func _dispensa(i: int) -> void:
+	tarefas[i].fora = true; _marcar_zonas()
+	if minijogo and els.has(tarefas[i].el) and els[tarefas[i].el].tipo == "especial": _fechar_minijogo()
+## Alguém saiu da sala: sem três pessoas a alavanca alta fica impossível.
+func _poucos() -> void:
+	if jogs.keys().filter(func(q): return jogs[q].vivo and not q in h_sabs).size() < 3:
+		for t in tarefas: if t.dono == 0 and t.tipo == "altura" and not t.feita and not t.get("fora", false): _dispensa.rpc(t.i)
+	_progresso(); _verificar()
+## A alavanca do alto fica para quem morreu, que agora voa e puxa sozinho (menos o sabotador).
+func _tirar_duplas(morto := 0) -> void:
+	var herda: bool = jogs.has(morto) and not morto in h_sabs
+	for t in tarefas:
+		if t.dono != 0 or t.feita or t.get("fora", false): continue
+		if herda and t.tipo in ["altura", "meia"]: _herdou.rpc(t.i, morto)
+		else: _dispensa.rpc(t.i)
+@rpc("authority", "call_local", "reliable")
+func _herdou(i: int, id: int) -> void: tarefas[i].dono = id; tarefas[i].tipo = "anjo"; _marcar_zonas()
 
 func _progresso() -> void:
 	var tot := 0; var ok := 0
@@ -661,7 +707,7 @@ func h_mata(id: int, v: int) -> void:
 	if id == 1: _matou()
 	elif not jogs[id].bot: _matou.rpc_id(id)
 	if bots: bots.viu_morte(v, id)
-	_checar_altas(); _progresso(); _verificar()
+	_tirar_duplas(v); _progresso(); _verificar()
 
 @rpc("authority", "call_local", "reliable")
 func _matou() -> void: recarga_matar = Rede.regras.recarga_matar
@@ -799,14 +845,6 @@ func _pulsos(delta: float) -> void:
 	h_pulso = 0.55
 	for k in ["terremoto", "malucos"]:
 		if emergs.has(k): for o in objetos.lista: if not o.pesado and o.seguro_por.is_empty() and randf() < (0.35 if k == "terremoto" else 0.25): o.sleeping = false; o.apply_central_impulse(Vector3(randf_range(-1, 1), randf_range(0.8, 1.4), randf_range(-1, 1)) * o.mass * (1.6 if k == "terremoto" else 4.0))
-	if emergs.has("piriri"): for j in vivos_nos(): if not j.id in h_sabs and randf() < 0.16: _pum.rpc(j.id)
-@rpc("authority", "call_local", "unreliable")
-func _pum(id: int) -> void:
-	if not jogs.has(id): return
-	var c := CPUParticles3D.new(); c.position = jogs[id].global_position + Vector3.UP * 0.8; c.amount = 12; c.lifetime = 1.2; c.one_shot = true; c.explosiveness = 0.9; c.direction = Vector3.UP; c.spread = 80; c.gravity = Vector3(0, 0.6, 0); c.initial_velocity_min = 0.4; c.initial_velocity_max = 1.2
-	var q := SphereMesh.new(); q.radius = 0.16; q.height = 0.32; q.radial_segments = 8; q.rings = 4; var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.5, 0.8, 0.2, 0.3); q.material = m; c.mesh = q; add_child(c); c.emitting = true; c.finished.connect(c.queue_free)
-	Som.tocar_em(self, c.position, "pum", 2.0, 24.0, randf_range(0.8, 1.4))
-
 @rpc("authority", "call_local", "reliable")
 func _valvula(el: String) -> void: emergs.inundacao.feitas.append(el); Som.tocar_em(self, els[el].pos, "porta"); hud.aviso("Válvula fechada (%d de 2)" % emergs.inundacao.feitas.size(), T.VERDE)
 
@@ -897,7 +935,7 @@ func _abrir_reuniao(ordem: Array, quem: int, corpo: int) -> void:
 ## Roteiro da reunião, no anfitrião.
 func _conduzir(ordem: Array) -> void:
 	await get_tree().create_timer(3.5).timeout
-	var r := float(Rede.regras.tempo_discussao)
+	var r := float(Rede.regras.tempo_discussao); bots.discutir(ordem, r)
 	while r > 0.0: _etapa.rpc("discussao", r); await get_tree().create_timer(0.25).timeout; r -= 0.25
 	r = float(Rede.regras.tempo_voto); bots.votar(ordem)
 	while r > 0.0:
@@ -913,7 +951,7 @@ func _conduzir(ordem: Array) -> void:
 	if empate or not jogs.has(alvo): alvo = 0
 	var era: bool = alvo in h_sabs; _resultado.rpc(h_votos, alvo, "empate" if empate else "", era)
 	await get_tree().create_timer(5.0 + (11.5 if alvo != 0 else 2.0)).timeout
-	if alvo != 0 and jogs.has(alvo): _executado.rpc(alvo); _checar_altas(); _progresso()
+	if alvo != 0 and jogs.has(alvo): _executado.rpc(alvo); _tirar_duplas(alvo); _progresso()
 	if _verificar(): return
 	for id in h_matar: h_matar[id] = maxf(h_matar[id], 20.0)
 	h_sabotar = 0.0; h_prox_emerg = maxf(h_prox_emerg, 25.0); _fechar_reuniao.rpc(vivos_nos().map(func(j): return j.id))
@@ -949,7 +987,7 @@ func jogador_saiu(id: int) -> void:
 	if not jogs.has(id): return
 	objetos.soltar(id)
 	for t in tarefas: if t.dono == id: t.fora = true
-	_sumiu.rpc(id); _progresso(); h_matar.erase(id)
+	_sumiu.rpc(id); _poucos.call_deferred(); h_matar.erase(id)
 	if fase in ["jogo", "reuniao"]: _verificar()
 @rpc("authority", "call_local", "reliable")
 func _sumiu(id: int) -> void:

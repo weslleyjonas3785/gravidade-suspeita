@@ -1,11 +1,11 @@
 extends Node
 ## Cuida de todos os objetos soltos: quem está segurando, física no anfitrião e envio aos outros.
 
-const ALTURA_MAX := 3.2
+const ALTURA_MAX := 3.5
 const ALTURA_MIN := 0.9
 const VEL := 8.0
-## Com uma pessoa em cima, o topo do objeto só sobe até aqui.
-const TOPO_COM_PESO := 2.6
+## Quando alguém sobe ou se pendura, o objeto desce isto e não sobe mais.
+const AFUNDA := 0.45
 
 var lista: Array = []
 var partida: Node
@@ -26,7 +26,7 @@ func iniciar(p: Node, raiz: Node) -> void:
 func pegar(id: int, i: int) -> bool:
 	if i < 0 or i >= lista.size(): return false
 	var j: Node3D = partida.jogador(id); var o: Node3D = lista[i]
-	if j == null or not j.vivo or j.atordoado or o.em_cima(j.global_position) or o.centro().distance_to(j.global_position) > 20.0: return false
+	if j == null or not j.vivo or j.atordoado or o.em_cima(j.global_position) or j.pendurado == o or o.centro().distance_to(j.global_position) > 20.0: return false
 	if not o.pesado and not o.seguro_por.is_empty() and not o.seguro_por.has(id): return false
 	soltar(id); _desde[id] = Time.get_ticks_msec(); o.seguro_por[id] = o.centro(); o.ultimo_dono = id; _mudou(o); return true
 
@@ -89,7 +89,7 @@ func _mudou(o: Node3D) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _segurando(i: int, quem: Array) -> void:
-	lista[i].brilhar(quem.size() > 0)
+	lista[i].brilhar(quem.size() > 0); lista[i].quem = quem
 	if quem.size() > 0: lista[i].ultimo_dono = quem[0]
 	if not Rede.meu_id() in quem: lista[i].seguro_por_mim = false
 
@@ -131,16 +131,16 @@ func _levitar(o: Node3D, delta: float, vivos: Array) -> void:
 	meta.y = clampf(meta.y, ALTURA_MIN + o.tamanho.y * 0.5, ALTURA_MAX + o.tamanho.y * 0.5)
 	var carona := false
 	for j in vivos:
-		if o.em_cima(j.global_position):
+		if o.em_cima(j.global_position) or (j.pendurado == o and j.global_position.distance_to(o.centro()) < 5.0):
 			carona = true; o.carona_t = Time.get_ticks_msec()
 			if o.seguro_por.keys().any(func(q): return q != j.id): j.carona_ate = Time.get_ticks_msec() + 30000
-	# peso: quem pesa em cima trava a subida; pular não engana o limite
+	# peso: quem sobe faz o objeto descer um pouco e ninguém consegue erguer mais; pular não engana o limite
 	if Time.get_ticks_msec() - o.carona_t < 1500 and o.carona_t > 0:
-		if o.teto < 0.0: o.teto = maxf(TOPO_COM_PESO - o.tamanho.y * 0.5, o.centro().y)
+		if o.teto < 0.0: o.teto = maxf(o.centro().y - AFUNDA, 0.35 + o.tamanho.y * 0.5)
 		if meta.y > o.teto:
-			if carona and o.centro().y > o.teto - 0.25 and Time.get_ticks_msec() > o.aviso_t:
+			if carona and meta.y > o.teto + AFUNDA + 0.3 and Time.get_ticks_msec() > o.aviso_t:
 				o.aviso_t = Time.get_ticks_msec() + 9000
-				for j in vivos: if o.seguro_por.has(j.id) or o.em_cima(j.global_position): partida._recado(j.id, "Pesado demais, não sobe mais! Alguém precisa levantar outro móvel ao lado, para pular em cima")
+				for j in vivos: if o.seguro_por.has(j.id): partida._recado(j.id, "Com gente em cima fica pesado: não sobe mais! Erga o móvel ANTES e deixe o amigo pular e se agarrar nele")
 			meta.y = o.teto
 	else: o.teto = -1.0
 	var vmax := VEL * (0.45 if o.pesado else clampf(1.15 - o.mass * 0.006, 0.45, 1.0)) * (0.45 if carona else 1.0)

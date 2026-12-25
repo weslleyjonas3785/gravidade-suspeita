@@ -47,7 +47,7 @@ func esconder_papel() -> void:
 func morri() -> void:
 	var q := ColorRect.new(); q.color = Color(0, 0, 0, 0); q.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(q); var l := T.rotulo("shiiiiiu, você morreu", 64, Color(0.95, 0.95, 1.0), true); l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.modulate.a = 0.0; q.add_child(l)
 	var t := create_tween(); t.tween_property(q, "color:a", 1.0, 0.9); t.tween_property(l, "modulate:a", 1.0, 0.7); t.tween_interval(2.0); t.tween_property(q, "modulate:a", 0.0, 1.0); t.tween_callback(q.queue_free)
-	t.tween_callback(func(): aviso("Você virou um anjinho: ninguém vivo te vê. Continue fazendo suas tasks!", T.LINHA))
+	t.tween_callback(func(): aviso("Você virou um anjinho: ninguém vivo te vê. Continue fazendo suas tasks!", T.LINHA); aviso("Segure %s para subir voando e %s para descer" % [Config.tecla("pular"), Config.tecla("descer")], T.LINHA))
 
 
 func fim(quem: String, motivo: String, sabs: Array, cena := "") -> void:
@@ -93,7 +93,7 @@ func _draw() -> void:
 	for q in [] if mudo else p.tarefas:
 		if q.dono == Rede.meu_id(): _txt(Vector2(20, y), "%s: %s" % [p.nome_sala(q.sala), p.NOMES[q.tipo]], 16, T.VERDE if q.feita else Color.WHITE); y += 21
 	y += 8
-	if not mudo and p.tarefas.any(func(q): return q.dono == 0):
+	if not mudo and ne > 0:
 		_txt(Vector2(20, y), "TASKS EM EQUIPE", 17, T.AMARELO); y += 23
 		for q in p.tarefas:
 			if q.dono == 0 and not q.get("fora", false): _txt(Vector2(20, y), "%s: %s" % [p.nome_sala(q.sala), p.NOMES[q.tipo]], 15, T.VERDE if q.feita else Color(1, 0.92, 0.75)); y += 20
@@ -119,6 +119,8 @@ func _draw() -> void:
 	# sabotador
 	if p.sou_sab and j.vivo and j.no_duto < 0:
 		var v = p.vitima(); var ok: bool = v != null and p.recarga_matar <= 0.0; _botao(Vector2(s.x - 110, s.y - 100), "MATAR", Config.tecla("matar"), p.recarga_matar, ok); if ok: _txt(Vector2(s.x - 110, s.y - 178), v.info.nome, 18, T.VERMELHO, 1)
+	if not j.vivo: _txt(Vector2(c.x, s.y - 66), "Assombrar: carregando %d:%02d" % [int(ceil(p.recarga_susto)) / 60, int(ceil(p.recarga_susto)) % 60] if p.recarga_susto > 0.0 else "Assombrar: pronto, chegue perto de alguém", 18, T.AMARELO if p.recarga_susto > 0.0 else T.VERDE, 1)
+	if not j.vivo: _txt(Vector2(c.x, s.y - 40), "[%s] sobe voando     [%s] desce" % [Config.tecla("pular"), Config.tecla("descer")], 18, T.LINHA, 1)
 	_txt(Vector2(s.x - 20, s.y - 20), "[%s] mapa" % Config.tecla("mapa"), 16, Color(1, 1, 1, 0.7), 2)
 	# quem está falando
 	var yf := 90.0

@@ -8,7 +8,7 @@ const VERSAO := 3
 ## ação: [nome na tela, tecla padrão]. Valores negativos são botões do mouse.
 const ACOES := {
 	"frente": ["Andar para frente", KEY_W], "tras": ["Andar para trás", KEY_S], "esquerda": ["Andar para esquerda", KEY_A], "direita": ["Andar para direita", KEY_D],
-	"correr": ["Correr", KEY_SHIFT], "pular": ["Pular", KEY_SPACE], "interagir": ["Interagir", KEY_E], "matar": ["Matar (sabotador)", KEY_Q],
+	"correr": ["Correr", KEY_SHIFT], "pular": ["Pular / fantasma sobe", KEY_SPACE], "descer": ["Fantasma desce", KEY_C], "interagir": ["Interagir", KEY_E], "matar": ["Matar (sabotador)", KEY_Q],
 	"mapa": ["Abrir mapa", KEY_TAB], "arma": ["Arma de gravidade", -MOUSE_BUTTON_LEFT], "arremessar": ["Arremessar objeto", -MOUSE_BUTTON_RIGHT],
 	"voz": ["Falar na votação (segurar)", KEY_CAPSLOCK], "chat": ["Escrever no chat", KEY_T], "sala": ["Configurar a sala (anfitrião)", KEY_G],
 }

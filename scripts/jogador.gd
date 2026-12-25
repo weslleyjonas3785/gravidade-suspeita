@@ -4,6 +4,11 @@ extends CharacterBody3D
 const ACEL := 40.0
 const GRAV := 20.0
 const PULO := 6.9
+## Voo do fantasma: velocidade para subir e descer, e até onde vai.
+const VOO := 4.5
+const VOO_MIN := 0.6
+const VOO_MAX := 4.4            # nas salas; nos corredores o teto é mais baixo
+const VOO_CORREDOR := 3.3
 
 var id := 0
 var bot := false
@@ -20,6 +25,14 @@ var fator_grav := 1.0
 var invertido := false           # comandos trocados pelo sabotador
 var escorrega := false           # chão de gosma
 var carona_ate := 0              # foi levantado por outra pessoa até este momento
+var pendurado: Node3D            # móvel no ar em que está agarrado
+var _pend_p := Vector3.ZERO      # ponto da beira, no espaço do móvel
+var _pend_n := Vector3.ZERO      # para fora do móvel
+var _pend_t := 0.0
+var _sobe := -1.0
+var _pend_de := Vector3.ZERO
+var _sem_agarrar := 0
+var _firme_ate := 0              # acabou de subir: não sai andando e cai do outro lado
 var camera: Camera3D
 var direcao_bot := Vector3.ZERO  # usada pelos bots
 var pular_bot := false
@@ -41,6 +54,7 @@ var _apoio: Node3D
 var _apoio_t := Transform3D.IDENTITY
 var _chao_remoto := true
 var _nome: Label3D
+var _alto := VOO_MIN             # altura do voo do fantasma
 
 
 func configurar(i: int, d: Dictionary) -> void:
@@ -69,6 +83,7 @@ func atualizar_info(d: Dictionary) -> void:
 
 
 func posicionar(p: Vector3, y: float) -> void:
+	if pendurado: _largar_beira()
 	global_position = p; rotation.y = y; velocity = Vector3.ZERO; _ant = p; _cur = p; _rede_pos = p; _rede_yaw = y; _apoio = null
 	if Rede.anfitriao(): Guarda.soltar(id)
 
@@ -81,7 +96,8 @@ func _manda() -> bool: return local or (bot and Rede.anfitriao())
 
 
 func virar_fantasma() -> void:
-	vivo = false; atordoado = false; no_duto = -1; collision_mask = 0; arma.ligar(false); armar(false); boneco.fantasma(true); boneco.caido = false; boneco.tonto(false); boneco.olhos_x(false)
+	if pendurado: _largar_beira()
+	_alto = clampf(global_position.y + 0.6, VOO_MIN, VOO_MAX); vivo = false; atordoado = false; no_duto = -1; collision_mask = 0; arma.ligar(false); armar(false); boneco.fantasma(true); boneco.caido = false; boneco.tonto(false); boneco.olhos_x(false)
 
 
 func _process(_d: float) -> void:
@@ -103,8 +119,12 @@ func _mover(delta: float) -> void:
 	if livre and local and camera:
 		dir = Vector3(Input.get_axis("esquerda", "direita"), 0, Input.get_axis("frente", "tras")).limit_length().rotated(Vector3.UP, camera.yaw); dir = -dir if invertido else dir; correr = Input.is_action_pressed("correr"); pular = Input.is_action_just_pressed("pular")
 	elif livre and bot: dir = direcao_bot; correr = correr_bot; pular = pular_bot; pular_bot = false
+	if Time.get_ticks_msec() < _firme_ate and vivo and pendurado == null:
+		if pular or dir == Vector3.ZERO: _firme_ate = 0
+		else: dir = Vector3.ZERO
 	var vel: float = (9.5 if correr else 5.5) * fator_vel
 	if not vivo: _voar(dir, vel, delta); return
+	if pendurado: _pendurar(delta, dir, pular, livre); return
 	# acompanha o objeto que está pisando (plataforma levantada pela arma)
 	if _apoio and is_instance_valid(_apoio):
 		var novo := _apoio.global_transform * (_apoio_t.affine_inverse() * global_position); var d := novo - global_position
@@ -131,9 +151,72 @@ func _mover(delta: float) -> void:
 			if c.get_normal().y > 0.6: _apoio = b; _apoio_t = b.global_transform
 			elif Rede.anfitriao() and not b.freeze and b.mass < 100: b.apply_impulse(-c.get_normal() * meta.length() * 0.75, c.get_position() - b.global_position)
 			elif not Rede.anfitriao() and meta != Vector3.ZERO: _empurrar.rpc_id(1, b.indice, -c.get_normal() * meta.length() * 0.75)
+	if local and livre and not is_on_floor() and Time.get_ticks_msec() > _sem_agarrar: _tentar_agarrar()
 	if global_position.y < -5.0: posicionar(Vector3(0, 0.1, 6.5), 0.0)
 	if local: arma.controlar(delta, livre and vivo and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	_enviar(delta)
+
+
+## No pulo, agarra a beira de um móvel que outra pessoa está segurando no ar.
+func _tentar_agarrar() -> void:
+	var p := get_tree().current_scene
+	if p.get("objetos") == null: return
+	for o in p.objetos.lista:
+		if o.quem.is_empty() or id in o.quem or o.pesado or o.global_basis.y.y < 0.85: continue
+		var dy: float = o.centro().y + o.tamanho.y * 0.5 - global_position.y
+		if dy < 0.5 or dy > 2.15 or (velocity.y > 1.5 and dy < 1.3): continue
+		var c: Vector3 = o.get_node("Collision").position; var l: Vector3 = o.global_transform.affine_inverse() * global_position - c; var h: Vector3 = o.tamanho * 0.5
+		var fx := absf(l.x) - h.x; var fz := absf(l.z) - h.z
+		if maxf(fx, fz) > 0.95 or maxf(fx, fz) < -0.7: continue
+		var n := Vector3(signf(l.x) if l.x != 0.0 else 1.0, 0, 0) if fx > fz else Vector3(0, 0, signf(l.z) if l.z != 0.0 else 1.0)
+		var b := Vector3(clampf(l.x, -h.x + minf(0.25, h.x), h.x - minf(0.25, h.x)), h.y, clampf(l.z, -h.z + minf(0.25, h.z), h.z - minf(0.25, h.z)))
+		if n.x != 0.0: b.x = n.x * h.x
+		else: b.z = n.z * h.z
+		pendurado = o; _pend_p = c + b; _pend_n = n
+		if _ocupado(_beira(), 1): pendurado = null; continue
+		_pend_t = 0.0; _sobe = -1.0; velocity = Vector3.ZERO; _apoio = null; _pendurou.rpc(o.indice); Som.tocar_em(self, global_position, "impacto", -8.0, 15.0, 1.5)
+		p.hud.aviso("Agarrou! Aperte %s ou ande para a frente para subir" % Config.tecla("pular").to_upper(), Color("7cf3ff")); return
+
+
+func _fora() -> Vector3: var n := pendurado.global_basis * _pend_n; n.y = 0.0; return n.normalized()
+func _beira() -> Vector3: var v := pendurado.global_transform * _pend_p + _fora() * 0.5 - Vector3.UP * 1.75; v.y = maxf(v.y, 0.03); return v
+func _em_cima_dele() -> Vector3:
+	var m: float = pendurado.tamanho.x if _pend_n.x != 0.0 else pendurado.tamanho.z
+	return pendurado.global_transform * _pend_p - _fora() * minf(0.5, m * 0.5) + Vector3.UP * 0.04
+
+func _ocupado(v: Vector3, mascara: int) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new(); var f := CapsuleShape3D.new(); f.radius = 0.36; f.height = 1.6; q.shape = f; q.transform = Transform3D(Basis(), v + Vector3.UP * 0.95); q.collision_mask = mascara; q.exclude = [get_rid(), pendurado.get_rid()]
+	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+func _pendurar(delta: float, dir: Vector3, pular: bool, livre: bool) -> void:
+	_pend_t += delta; velocity = Vector3.ZERO; _ant = _cur
+	if not livre or pendurado.quem.is_empty(): _largar_beira(); _enviar(delta); return
+	var n := _fora(); rotation.y = lerp_angle(rotation.y, atan2(-n.x, -n.z), 1.0 - exp(-14.0 * delta))
+	if _sobe < 0.0:
+		global_position = global_position.lerp(_beira(), 1.0 - exp(-16.0 * delta))
+		if _pend_t > 0.25 and (pular or dir.dot(-n) > 0.4):
+			var cheio := _ocupado(_em_cima_dele(), 3)
+			if cheio and pular: get_tree().current_scene.hud.aviso("Sem espaço para subir aqui", Color("ffcf5a"))
+			if not cheio: _sobe = 0.0; _pend_de = global_position - _beira(); Som.tocar_em(self, global_position, "pulo", -8.0, 15.0)
+		elif _pend_t > 0.25 and dir.dot(n) > 0.6: _largar_beira()
+	else:
+		_sobe += delta / 0.5; var fim := _em_cima_dele(); var de := _beira() + _pend_de
+		if _sobe < 0.6: global_position = Vector3(de.x, lerpf(de.y, fim.y, _sobe / 0.6), de.z)
+		else: global_position = Vector3(de.x, fim.y, de.z).lerp(fim, minf((_sobe - 0.6) / 0.4, 1.0))
+		if _sobe >= 1.0: _apoio = pendurado; _apoio_t = pendurado.global_transform; _firme_ate = Time.get_ticks_msec() + 700; _largar_beira()
+	_cur = global_position
+	if local: arma.controlar(delta, false)
+	_enviar(delta)
+
+func _largar_beira() -> void:
+	pendurado = null; _sobe = -1.0; _sem_agarrar = Time.get_ticks_msec() + 500
+	if _manda() and Rede.conectado(): _pendurou.rpc(-1)
+
+@rpc("authority", "reliable")
+func _pendurou(i: int) -> void:
+	var p := get_tree().current_scene
+	if p.get("objetos"): pendurado = p.objetos.lista[i] if i >= 0 and i < p.objetos.lista.size() else null
 
 
 @rpc("any_peer", "unreliable")
@@ -143,7 +226,13 @@ func _empurrar(i: int, imp: Vector3) -> void:
 
 
 func _voar(dir: Vector3, vel: float, delta: float) -> void:
-	velocity = velocity.lerp(dir * vel * 1.3, 1.0 - exp(-8.0 * delta)); _ant = _cur; global_position += velocity * delta; global_position.y = lerpf(global_position.y, 0.6 + sin(Time.get_ticks_msec() * 0.002) * 0.15, 0.05); _cur = global_position
+	var sobe := 0.0
+	if local and camera and not parado: sobe = Input.get_axis("descer", "pular")
+	var pt := get_tree().current_scene; var teto := VOO_CORREDOR if pt.has_method("sala_de") and pt.sala_de(global_position) == "" else VOO_MAX
+	_alto = clampf(_alto + sobe * VOO * delta, VOO_MIN, teto)
+	velocity = velocity.lerp(dir * vel * 1.3, 1.0 - exp(-8.0 * delta)); velocity.y = 0.0; _ant = _cur; global_position += velocity * delta
+	global_position.x = clampf(global_position.x, -65.0, 65.0); global_position.z = clampf(global_position.z, -42.0, 42.0) # não sai da usina
+	global_position.y = lerpf(global_position.y, _alto + sin(Time.get_ticks_msec() * 0.002) * 0.12, 1.0 - exp(-10.0 * delta)); _cur = global_position
 	if dir != Vector3.ZERO: rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-10.0 * delta))
 	_enviar(delta)
 
@@ -170,7 +259,7 @@ func _seguir_rede(delta: float) -> void:
 func _animar() -> void:
 	var v := get_real_velocity() if _manda() and vivo else velocity
 	var s := Vector2(v.x, v.z).length(); var chao := is_on_floor() if _manda() else _chao_remoto
-	boneco.no_ar = not chao and vivo and assento < 0; boneco.sentado = assento >= 0; boneco.caido = atordoado; boneco.mirando = arma.ativa
+	boneco.pendurado = pendurado != null; boneco.no_ar = not chao and vivo and assento < 0 and pendurado == null; boneco.sentado = assento >= 0; boneco.caido = atordoado; boneco.mirando = arma.ativa
 	if arma.ativa: var d: Vector3 = arma.ponto - (global_position + Vector3.UP * 1.4); boneco.altura_mira = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -0.9, 0.9)
 	if assento >= 0 or atordoado or s < 0.4 or not vivo: boneco.tocar("idle"); _pe = -1; return
 	var correndo := s > 7.5; boneco.tocar("run" if correndo else "walk", clampf(s / (9.5 if correndo else 5.5), 0.5, 1.4))

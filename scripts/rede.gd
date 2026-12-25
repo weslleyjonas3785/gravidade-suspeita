@@ -364,6 +364,11 @@ func dizer(t: String) -> void:
 	t = t.strip_edges().left(140)
 	if t != "": _chat.rpc(t)
 
+## Fala de um bot na reunião (só o anfitrião manda).
+func dizer_bot(id: int, t: String) -> void: _chat_bot.rpc(id, t)
+@rpc("authority", "call_local", "reliable")
+func _chat_bot(id: int, t: String) -> void: chat_recebido.emit(id, t)
+
 @rpc("any_peer", "call_local", "reliable")
 func _chat(t: String) -> void:
 	var id := multiplayer.get_remote_sender_id()

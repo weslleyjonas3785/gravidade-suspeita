@@ -6,7 +6,10 @@ var p: Node3D
 var _g := AStarGrid2D.new()
 var _b := {}              # id -> estado
 var _pronto := false
-var _suspeita := {}
+var _viu := {}            # testemunha -> quem ela viu matar
+var _acusa := {}          # acusação da reunião: quem, por, c (o quanto convence)
+var _chegou_em := {}      # há quanto tempo um humano espera embaixo de uma alavanca
+const CONVENCE := 0.5
 var _t_humano := 0.0
 
 
@@ -83,7 +86,7 @@ func _sem_humanos(delta: float) -> void:
 	_t_humano += delta
 	if _t_humano > 5.0 and _t_humano < 100.0:
 		_t_humano = 1000.0
-		for t in p.tarefas: if t.dono == 0 and t.tipo in ["altura", "cofre", "casal"] and not t.feita: t.fora = true
+		for t in p.tarefas: if t.dono == 0 and t.tipo in ["altura", "meia", "cofre", "casal"] and not t.feita: t.fora = true
 		p._progresso(); p._verificar()
 
 func _fantasma(id: int, e: Dictionary, delta: float) -> void:
@@ -190,7 +193,7 @@ func _pensar(id: int, j: CharacterBody3D, e: Dictionary) -> void:
 func _ajudar(id: int) -> bool:
 	var j: Node3D = p.jogs[id]
 	for t in p.tarefas:
-		if t.dono != 0 or t.feita: continue
+		if t.dono != 0 or t.feita or t.get("fora", false): continue
 		if t.tipo == "gerador":
 			var chave: bool = p.h_segurando.get("dupB", {}).size() > 0; var pedalando: bool = _b.values().any(func(q): return q.fazer == "pedal")
 			if chave and not pedalando and p.h_energia < 0.3 and _perto_de(p.els.dupA.pos) == id: _mandar(id, "dupA", "pedal", p.els.dupA.pos); return true
@@ -205,51 +208,63 @@ func _ajudar(id: int) -> bool:
 					var m := -1; var md := 99.0; var z: Vector3 = p.els["casal%d" % (1 - k)].pos
 					for q in p.objetos.lista: if not q.pesado and q != o and q.seguro_por.is_empty() and q.global_position.distance_to(z) < md: md = q.global_position.distance_to(z); m = q.indice
 					_mandar(id, "casal%d" % (1 - k), "casal", z + Vector3(0, 0, 3.4)); _b[id].obj = m; return true
-		elif t.tipo == "altura":
+		elif t.tipo in ["altura", "meia"]:
 			var al: Dictionary = p.els[t.el]
 			for h in p.vivos_nos():
 				if h.bot: continue
-				var plano := Vector2(h.global_position.x - al.pos.x, h.global_position.z - al.pos.z).length()
-				if plano > 10.0 or h.global_position.y < 0.3 or h.global_position.y > 4.2: continue
+				var plano := Vector2(h.global_position.x - al.pos.x, h.global_position.z - al.pos.z).length(); var ch: String = "%s:%d" % [t.el, h.id]
+				if plano > 8.0: _chegou_em.erase(ch); continue
+				if not _chegou_em.has(ch): _chegou_em[ch] = Time.get_ticks_msec()
+				if h.global_position.y > al.pos.y - 0.5 or p.objetos.de(h.id) != null: continue
 				var ap: Node3D = null
-				for q in p.objetos.lista: if not q.pesado and q.em_cima(h.global_position): ap = q
-				if ap == null: continue
-				if ap.seguro_por.is_empty(): # primeiro: levanta o móvel onde a pessoa está
-					if _perto_de(h.global_position) != id or _b.values().any(func(q): return q.fazer == "levantar" and q.t < 5.0): continue
-					_mandar(id, t.el, "levantar", h.global_position + (j.global_position - h.global_position).normalized() * 5.0); _b[id].obj = ap.indice; _b[id].plat = t.el; return true
-				# segundo: outro bot segura um móvel mais alto ao lado, entre a pessoa e a plataforma
-				if ap.seguro_por.has(id) or ap.global_position.y < 0.8 or _b.values().any(func(q): return q.fazer == "degrau") or _perto_de(h.global_position) != id: continue
-				var m := -1; var md := 22.0
-				for q in p.objetos.lista: if not q.pesado and q != ap and q.seguro_por.is_empty() and minf(q.tamanho.x, q.tamanho.z) > 0.7 and q.global_position.distance_to(al.pos) < md: md = q.global_position.distance_to(al.pos); m = q.indice
-				if m < 0: continue
-				var o2: Node3D = p.objetos.lista[m]; _mandar(id, t.el, "degrau", o2.global_position + (j.global_position - o2.global_position).normalized() * 4.0); _b[id].obj = m; _b[id].plat = t.el; return true
+				for q in p.objetos.lista: if not q.pesado and not q.seguro_por.is_empty() and q.em_cima(h.global_position): ap = q
+				# primeiro móvel: fica no ar, na altura de pular e agarrar
+				if ap == null:
+					if Time.get_ticks_msec() - _chegou_em[ch] < 2000 or _b.values().any(func(q): return q.fazer == "levantar") or p.vivos_nos().any(func(q): return not q.bot and p.objetos.de(q.id) != null and q.global_position.distance_to(h.global_position) < 14.0): continue
+					if _perto_de(al.pos) != id: continue
+					var o1 := _movel_bom(al.pos, 0.3)
+					if o1 < 0: continue
+					_buscar(id, t.el, "levantar", o1); return true
+				# segundo móvel (só na alavanca alta): outro bot segura mais alto, entre a pessoa e a plataforma
+				if t.tipo == "meia" or ap.seguro_por.has(id) or ap.global_position.y < 0.8 or _b.values().any(func(q): return q.fazer == "degrau") or _perto_de(h.global_position) != id: continue
+				var o2 := _movel_bom(al.pos, 0.55)
+				if o2 < 0: continue
+				_buscar(id, t.el, "degrau", o2); return true
 		elif t.tipo == "cofre":
 			for o in p.objetos.lista:
 				if o.pesado and o.seguro_por.size() == 1 and not o.seguro_por.has(id) and _perto_de(o.global_position) == id: _mandar(id, "zcofre", "cofre", o.global_position + (j.global_position - o.global_position).normalized() * 5.0); _b[id].obj = o.indice; return true
 	return false
 
-## Levanta o objeto com o jogador em cima até onde o peso deixa, um passo antes do degrau.
-func _levantar(id: int, j: CharacterBody3D, e: Dictionary) -> void:
-	if e.obj < 0 or e.t > 60.0 or p.coop_de(e.plat).is_empty(): _largar(id); return
-	var o: Node3D = p.objetos.lista[e.obj]; var al: Dictionary = p.els[e.plat]
-	if e.t < 1.2: j.olhar_bot = o.centro(); return
-	if not o.seguro_por.has(id) and not p.objetos.pegar(id, e.obj): _largar(id); return
-	var ry: float = al.no.rotation.y; var n := Vector3(sin(ry), 0, cos(ry)); var beira: Vector3 = al.pos + n * (1.95 + 1.5 + maxf(o.tamanho.x, o.tamanho.z) * 0.5)
-	beira.y = 9.0
-	if Vector2(o.centro().x - beira.x, o.centro().z - beira.z).length() > 2.5 and o.centro().y < 1.6: beira = Vector3(o.centro().x, 9.0, o.centro().z)
-	if e.t > 3.0 and not p.vivos_nos().any(func(h): return h.id != id and o.em_cima(h.global_position)):
-		e.vazio = e.get("vazio", 0.0) + 0.016
-		if e.vazio > 2.5: e.vazio = 0.0; _largar(id); return
-	else: e.vazio = 0.0
-	p.objetos.mover(id, beira); j.olhar_bot = o.centro(); j.arma.ponto = o.centro(); j.arma.ligar(true)
+## Móvel solto mais perto que serve de degrau.
+func _movel_bom(v: Vector3, alto: float) -> int:
+	var m := -1; var md := 24.0
+	for q in p.objetos.lista:
+		if q.pesado or not q.seguro_por.is_empty() or minf(q.tamanho.x, q.tamanho.z) < 0.75 or maxf(q.tamanho.x, q.tamanho.z) > 1.8 or q.tamanho.y < alto or q.tamanho.y > 1.6: continue
+		var d: float = q.global_position.distance_to(v)
+		if d < md: md = d; m = q.indice
+	return m
 
-## Segura o segundo móvel no alto, encostado na plataforma: a pessoa pula nele e depois na plataforma.
-func _degrau(id: int, j: CharacterBody3D, e: Dictionary) -> void:
-	if e.obj < 0 or e.t > 45.0 or p.coop_de(e.plat).is_empty(): _largar(id); return
+func _buscar(id: int, el: String, fazer: String, i: int) -> void:
+	var o: Node3D = p.objetos.lista[i]; _mandar(id, el, fazer, o.global_position + (p.jogs[id].global_position - o.global_position).normalized() * 4.0); _b[id].obj = i; _b[id].plat = el; _b[id].vazio = 0.0
+
+## Segura um móvel no ar na frente da plataforma, para a pessoa pular, agarrar e subir.
+func _segurar_no_ar(id: int, j: CharacterBody3D, e: Dictionary, longe: float, topo: float) -> void:
+	if e.obj < 0 or e.t > 90.0 or p.coop_de(e.plat).is_empty(): _largar(id); return
 	var o: Node3D = p.objetos.lista[e.obj]; var al: Dictionary = p.els[e.plat]
+	if e.t < 0.8: j.olhar_bot = o.centro(); return
 	if not o.seguro_por.has(id) and not p.objetos.pegar(id, e.obj): _largar(id); return
-	var ry: float = al.no.rotation.y; var n := Vector3(sin(ry), 0, cos(ry)); var v: Vector3 = al.pos + n * (1.8 + maxf(o.tamanho.x, o.tamanho.z) * 0.5); v.y = 3.5 - o.tamanho.y * 0.5
+	var ry: float = al.no.rotation.y; var v: Vector3 = al.pos + Vector3(sin(ry), 0, cos(ry)) * (longe + maxf(o.tamanho.x, o.tamanho.z) * 0.5); v.y = topo - o.tamanho.y * 0.5
+	if Vector2(o.centro().x - v.x, o.centro().z - v.z).length() > 1.0 and o.centro().y < v.y - 0.5: v.x = o.centro().x; v.z = o.centro().z # primeiro sobe, depois anda
+	if p.vivos_nos().any(func(h): return not h.bot and Vector2(h.global_position.x - al.pos.x, h.global_position.z - al.pos.z).length() < 11.0): e.vazio = 0.0
+	else:
+		e.vazio = e.get("vazio", 0.0) + get_physics_process_delta_time()
+		if e.vazio > 6.0: _largar(id); return
 	p.objetos.mover(id, v); j.olhar_bot = o.centro(); j.arma.ponto = o.centro(); j.arma.ligar(true)
+
+func _levantar(id: int, j: CharacterBody3D, e: Dictionary) -> void:
+	_segurar_no_ar(id, j, e, 1.8 if p.els[e.plat].pos.y < 4.0 else 3.6, 2.9)
+
+func _degrau(id: int, j: CharacterBody3D, e: Dictionary) -> void: _segurar_no_ar(id, j, e, 1.8, 4.1)
 
 ## Segura um objeto em cima do outro círculo.
 func _casal(id: int, j: CharacterBody3D, e: Dictionary) -> void:
@@ -293,18 +308,56 @@ func _sabotador(id: int, j: CharacterBody3D, e: Dictionary) -> bool:
 	return true
 
 
+## Levou um susto de fantasma: larga a task e sai correndo.
+func assustar(id: int) -> void:
+	if not _pronto or not _b.has(id) or not _b[id].fazer in ["", "task"]: return
+	_largar(id); _mandar(id, "x", "fugir", p.els[p.els.keys().filter(func(q): return p.els[q].tipo == "tarefa").pick_random()].pos)
+
+
+## Só quem estava olhando de verdade sabe quem matou: perto, de frente e sem parede no meio.
 func viu_morte(v: int, quem: int) -> void:
-	_suspeita = {}
+	var onde: Vector3 = p.jogs[quem].global_position
 	for j in p.vivos_nos():
-		if j.id != v and j.global_position.distance_to(p.corpos[v].global_position) < 14.0: _suspeita[j.id] = 1.0 + (0.8 if j.id == quem else 0.0)
+		if not j.bot or j.id in p.h_sabs or j.atordoado or j.no_duto >= 0 or j.id == v: continue
+		var d: Vector3 = onde - j.global_position; d.y = 0.0
+		if d.length() > (3.5 if p.emergs.has("apagao") else 14.0): continue
+		if d.length() > 2.5 and Vector3(sin(j.rotation.y), 0, cos(j.rotation.y)).dot(d.normalized()) < 0.1: continue
+		if not p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(j.global_position + Vector3.UP * 1.6, onde + Vector3.UP * 1.4, 1)).is_empty(): continue
+		_viu[j.id] = {"quem": quem, "sala": p.nome_sala(p.sala_de(onde))}
 
 
+func _falar(id: int, t: String, espera: float) -> void:
+	await get_tree().create_timer(espera).timeout
+	if p.fase == "reuniao" and p.jogs.has(id) and p.jogs[id].vivo: Rede.dizer_bot(id, t)
+
+## Quem viu a morte tenta convencer os outros. Às vezes fala firme, às vezes se enrola.
+func discutir(ordem: Array, tempo: float) -> void:
+	_acusa = {}
+	for id in _viu.keys(): if not id in ordem or not _viu[id].quem in ordem: _viu.erase(id)
+	var k := 0; var passo := clampf(tempo * 0.2, 1.0, 5.0)
+	for id in _viu:
+		var q: int = _viu[id].quem; var nome: String = Rede.jogadores.get(q, {}).get("nome", "?"); var sala: String = _viu[id].sala; var c := randf()
+		var f: Array = ["EU VI! Foi %s que matou, em %s! Tenho certeza!", "Votem em %s! Matou na minha frente em %s, eu juro!"] if c >= CONVENCE else ["acho que foi %s... estava em %s, mas nem sei direito", "hmm, %s tava estranho em %s... sei lá"]
+		_falar(id, f.pick_random() % [nome, sala], passo * (0.6 + k)); k += 1
+		if _acusa.is_empty(): _acusa = {"quem": q, "por": id, "c": c}
+		elif _acusa.quem == q: _acusa.c = maxf(_acusa.c, c)
+	if _acusa.is_empty(): return
+	if _b.has(_acusa.quem): _falar(_acusa.quem, ["Mentira! Eu tava fazendo minha task!", "Eu?? Foi %s que matou e tá me culpando!" % Rede.jogadores.get(_acusa.por, {}).get("nome", "?"), "Nada a ver, tô limpo!"].pick_random(), passo * (1.2 + k))
+	for id in ordem:
+		if _b.has(id) and not _viu.has(id) and id != _acusa.quem and not id in p.h_sabs:
+			_falar(id, ["Me convenceu, vou votar", "Faz sentido!", "Eu acredito"].pick_random() if _acusa.c >= CONVENCE else ["Isso não me convenceu...", "Sem prova eu não voto", "Você tá inventando"].pick_random(), passo * (2.0 + k)); return
+
+
+## Ninguém sabe quem é o sabotador: sem testemunha, é pura sorte.
 func votar(ordem: Array) -> void:
 	for id in ordem:
 		if not _b.has(id): continue
-		var ops := ordem.filter(func(i): return i != id and not (id in p.h_sabs and i in p.h_sabs)); var alvo := 0
-		var sus := ops.filter(func(i): return _suspeita.has(i))
-		if sus.size() > 0 and randf() < 0.6: sus.sort_custom(func(a, b): return _suspeita[a] + randf() > _suspeita[b] + randf()); alvo = sus[0]
-		elif randf() < 0.3: alvo = ops.pick_random()
+		var sab: bool = id in p.h_sabs; var ops := ordem.filter(func(i): return i != id and not (sab and i in p.h_sabs)); var alvo := 0
+		if _viu.has(id): alvo = _viu[id].quem
+		elif not _acusa.is_empty():
+			if id == _acusa.quem: alvo = _acusa.por
+			elif sab and _acusa.quem in p.h_sabs: alvo = 0
+			elif _acusa.c >= CONVENCE and randf() < _acusa.c + 0.1: alvo = _acusa.quem
+		elif randf() < 0.5 and not ops.is_empty(): alvo = ops.pick_random()
 		get_tree().create_timer(randf_range(2.0, minf(18.0, Rede.regras.tempo_voto * 0.6))).timeout.connect(func(): if p.fase == "reuniao": p.h_vota(id, alvo))
-	_suspeita = {}
+	_viu = {}; _acusa = {}

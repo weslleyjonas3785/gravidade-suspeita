@@ -7,6 +7,7 @@ var seguro_por_mim := false    # confirmação local da minha arma
 var tamanho := Vector3.ONE
 var ultimo_dono := 0
 var ultima_vez := 0
+var quem := []                # quem está segurando (todos os jogadores sabem)
 var seguro_por := {}          # jogador -> ponto para onde ele puxa (só no anfitrião)
 var alvo_pos := Vector3.ZERO  # posição recebida da rede
 var alvo_rot := Quaternion.IDENTITY

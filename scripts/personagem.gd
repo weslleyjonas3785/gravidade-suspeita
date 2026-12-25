@@ -26,6 +26,10 @@ var sentado := false
 var caido := false
 var choque := false
 var no_ar := false
+var pendurado := false     # agarrado na beira de um móvel no ar
+var eletrocutado := false  # morto na cadeira: cabeça baixa
+var _cab := 0.0
+var _pend := 0.0
 var dormindo := false      # parado de vez (corpo)
 var _aim := 0.0
 var _queda := 0.0
@@ -55,6 +59,7 @@ var danca := false:           # festa surpresa
 		if danca and not v: $Model.rotation.z = 0.0; $Model.position.y = 0.0
 		danca = v
 func fantasma(f: bool) -> void:
+	if eletrocutado: eletrocutado = false; _cab = 0.0; _head.rotation = Vector3.ZERO; _torso.rotation = Vector3.ZERO
 	anjo = f; mat.set_shader_parameter("fantasma", 1.0 if f else 0.0); _head.get_node("Aureola").visible = f; _torso.get_node("AsaL").visible = f; _torso.get_node("AsaR").visible = f
 	if f: for r in [1, 5, 6, 8, 10, 12]: _torso.get_node("Roupa%d" % r).visible = false # nada nas costas: ali vão as asas
 
@@ -66,6 +71,7 @@ func olhos_x(x: bool) -> void:
 	_head.get_node("OlhosX").visible = x; _head.get_node("Olhos").visible = not x
 
 func tocar(nome: String, ritmo := 1.0) -> void:
+	if eletrocutado: return
 	anim.speed_scale = ritmo
 	if anim.current_animation != nome: anim.play(nome, 0.15)
 
@@ -96,6 +102,13 @@ func _ajustar(delta: float) -> void:
 		for l in [_shin_l, _shin_r]: l.rotation = l.rotation.lerp(Vector3(PI / 2, 0, 0), _sent)
 		_arm_l.rotation = _arm_l.rotation.lerp(Vector3(-0.55, 0, 0.12), _sent); _arm_r.rotation = _arm_r.rotation.lerp(Vector3(-0.55, 0, -0.12), _sent)
 		_fore_l.rotation = _fore_l.rotation.lerp(Vector3(-0.95, 0, 0), _sent); mao.rotation = mao.rotation.lerp(Vector3(-0.95, 0, 0), _sent)
+	_pend = lerpf(_pend, 1.0 if pendurado else 0.0, 1.0 - exp(-16.0 * delta))
+	if _pend > 0.02:
+		var b := sin(Time.get_ticks_msec() * 0.006) * 0.22
+		_arm_l.rotation = _arm_l.rotation.lerp(Vector3(-2.95, 0, 0.1), _pend); _arm_r.rotation = _arm_r.rotation.lerp(Vector3(-2.95, 0, -0.1), _pend); _fore_l.rotation = _fore_l.rotation.lerp(Vector3.ZERO, _pend); mao.rotation = mao.rotation.lerp(Vector3.ZERO, _pend)
+		_leg_l.rotation = _leg_l.rotation.lerp(Vector3(b, 0, 0.05), _pend); _leg_r.rotation = _leg_r.rotation.lerp(Vector3(-b, 0, -0.05), _pend); _shin_l.rotation = _shin_l.rotation.lerp(Vector3(0.35 + b, 0, 0), _pend); _shin_r.rotation = _shin_r.rotation.lerp(Vector3(0.35 - b, 0, 0), _pend)
+	if eletrocutado: # a cabeça cai para a frente, os braços ficam moles
+		_cab = lerpf(_cab, 1.0, 1.0 - exp(-4.0 * delta)); _head.rotation = Vector3(0.95, 0.12, 0.12) * _cab; _torso.rotation = Vector3(0.24 * _cab, 0, 0)
 	if danca and not sentado and not caido:
 		var b := Time.get_ticks_msec() * 0.009; $Model.rotation.z = sin(b) * 0.16; $Model.position.y = absf(sin(b)) * 0.13; _arm_l.rotation = Vector3(-2.6 + sin(b * 2) * 0.4, 0, 0.3); _arm_r.rotation = Vector3(-2.6 - sin(b * 2) * 0.4, 0, -0.3)
 	if anjo:
@@ -123,4 +136,4 @@ func tonto(t: bool) -> void:
 
 ## Eletrocutado e morto na cadeira: cabeça caída, olhos em X.
 func morrer_sentado() -> void:
-	choque = false; olhos_x(true); anim.stop(); _head.rotation = Vector3(0.75, 0.25, 0.25); _torso.rotation.x = 0.22
+	choque = false; olhos_x(true); anim.stop(); _cab = 0.0; eletrocutado = true

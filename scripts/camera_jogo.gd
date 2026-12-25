@@ -58,8 +58,8 @@ func _process(delta: float) -> void:
 		_q.transform = Transform3D(Basis(), piv); _q.motion = dir * OMBRO; _lado = esp.cast_motion(_q)[0] * OMBRO
 		_q.transform = Transform3D(Basis(), piv + dir * _lado); _q.motion = b.z * DIST; var livre := esp.cast_motion(_q)[0] * DIST
 		_braco = livre if livre < _braco else lerpf(_braco, livre, 1.0 - exp(-7.0 * delta))
-	else: # anjinho: também desvia das paredes
-		_lado = 0.0; _q.transform = Transform3D(Basis(), piv); _q.motion = b.z * DIST; var livre := esp.cast_motion(_q)[0] * DIST; _braco = lerpf(_braco, maxf(livre, 1.2), 1.0 - exp(-9.0 * delta))
+	else: # anjinho: também desvia das paredes (e das vigas do teto, quando voa alto)
+		piv.y = minf(piv.y, 5.5); _lado = 0.0; _q.transform = Transform3D(Basis(), piv); _q.motion = b.z * DIST; var livre := esp.cast_motion(_q)[0] * DIST; _braco = lerpf(_braco, maxf(livre, 1.2), 1.0 - exp(-9.0 * delta))
 	if tremor > 0.0: piv += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.07 * tremor
 	global_transform = Transform3D(b * Basis(Vector3.BACK, PI) if virada else b, piv + b.x * _lado + b.z * _braco)
 	alvo.boneco.visible = alvo.no_duto < 0 and _braco > 0.75
