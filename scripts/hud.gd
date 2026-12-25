@@ -93,7 +93,7 @@ func _draw() -> void:
 	var mudo: bool = p.emergs.has("radio") and not p.sou_sab
 	if mudo: _txt(Vector2(20, y), "Sem sinal...", 17, T.VERMELHO); y += 24
 	for q in [] if mudo else p.tarefas:
-		if q.dono == Rede.meu_id(): _txt(Vector2(20, y), "%s: %s" % [p.nome_sala(q.sala), p.NOMES[q.tipo]], 16, T.VERDE if q.feita else Color.WHITE); y += 21
+		if q.dono == Rede.meu_id(): _txt(Vector2(20, y), "%s: %s" % [p.nome_sala(q.sala), p.nome_tarefa(q)], 16, T.VERDE if q.feita else Color.WHITE); y += 21
 	y += 8
 	if not mudo and ne > 0:
 		_txt(Vector2(20, y), "SUAS TASKS DE DUPLA", 17, T.AMARELO); y += 23

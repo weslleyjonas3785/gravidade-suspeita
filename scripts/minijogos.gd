@@ -16,11 +16,16 @@ const TITULO := {
 	"sopa": ["SOPA SEM GRAVIDADE", "Pegue na panela só o que está na receita. Meia velha estraga tudo!"],
 	"rato": ["RATO-ROBÔ NO ESCURO", "Segure o clique para o ratinho seguir a sua luz. Encontre o queijo."],
 	"danca": ["O ROBÔ FORA DO RITMO", "Um dos robôs dança diferente dos outros. Clique nele. São 3 rodadas."],
+	"baixar": ["BAIXAR ARQUIVOS", "Arraste o pendrive até a entrada. Depois esmague os vírus: com vírus na tela, nada baixa!"],
+	"enviar": ["ENVIAR ARQUIVOS", "Arraste o pendrive até a entrada. Depois mexa o mouse e mantenha a antena dentro do sinal verde."],
+	"segredo": ["O COFRE FALA BAIXINHO", "Gire o disco com o mouse em volta dele. Quanto mais perto do número, mais o cofre treme. Pare em cima! São 3 números."],
+	"lente": ["CÂMERA MELECADA", "Segure o clique e esfregue até limpar tudo. Cuidado: a gosma do teto cai de novo!"],
+	"solda": ["SOLDAR A RACHADURA", "Segure o clique em cima da brasa e acompanhe a rachadura sem sair dela. Se escapar, abre de novo."],
 	"cego": ["LABIRINTO INVISÍVEL", "Você não vê as paredes! Seu parceiro vê o mapa (%s) e manda setas para você. Ande com as setas ou WASD."],
 	"guia": ["MAPA DO LABIRINTO", "Mande setas (clique ou WASD) para guiar o ponto azul, que está em outra sala (%s), até a estrela."],
 }
 ## Estas tampam tudo em volta até terminar; as outras abrem uma tela menor, de lado, e dá para ver quem chega.
-const FECHADAS := ["nucleo", "gosmas", "robo", "rato", "danca", "cego"]
+const FECHADAS := ["nucleo", "gosmas", "robo", "rato", "danca", "cego", "baixar", "enviar", "segredo", "lente", "solda"]
 const W := 1320.0
 const H := 620.0
 
@@ -404,3 +409,143 @@ func _des_danca() -> void:
 		_tela.draw_rect(Rect2(-34, -20, 68, 62), cor); _tela.draw_rect(Rect2(-27, -66, 54, 42), cor.lightened(0.2)); for s in [-1, 1]: _tela.draw_circle(Vector2(s * 12, -46), 7, Color("fff2b0")); _tela.draw_circle(Vector2(s * 12, -46), 3, Color.BLACK)
 		_tela.draw_line(Vector2(0, -66), Vector2(0, -80), Color("c9ced9"), 4.0); _tela.draw_circle(Vector2(0, -82), 5, T.VERMELHO); _tela.draw_set_transform(Vector2.ZERO)
 	_txt(Vector2(W / 2, 22), "%d de 3" % _d.n, 28, T.VERDE)
+
+# ================= pendrive (baixar em uma sala, enviar em outra) =================
+const PORTA := Vector2(930, 330)
+func _ini_baixar() -> void: _d = {"on": false, "q": Vector2(300, 400), "pega": false, "tent": 0, "gira": 0.0, "msg": "", "v": 0.0, "vir": [], "prox": 0.6, "arq": []}
+func _ini_enviar() -> void: _ini_baixar(); _d.tent = 2; _d.x = W / 2
+func _espeta(d: float) -> void:
+	_d.gira = move_toward(_d.gira, 0.0, d * 5.0)
+	if _d.pega and _apertado: _d.q = _d.q.lerp(_m(), 1.0 - exp(-18.0 * d))
+	else: _d.pega = false
+	if _d.pega and _d.q.x > PORTA.x - 190 and absf(_d.q.y - PORTA.y) < 45:
+		_d.tent += 1; _d.pega = false
+		if _d.tent < 3: _d.q = Vector2(430, 400); _d.gira = PI; _errou(); _d.msg = ["LADO ERRADO! Vire e tente de novo", "ERA O LADO CERTO ANTES?! Vire de novo..."][_d.tent - 1]
+		else: _d.on = true; _d.q = PORTA - Vector2(150, 0); Som.tocar("carregada"); _d.msg = "ENTROU!" if tipo == "baixar" else "DE PRIMEIRA?! IMPOSSÍVEL!"
+func _pro_baixar(d: float) -> void:
+	if not _d.on: _espeta(d); return
+	_d.prox -= d
+	if _d.prox <= 0.0 and _d.v < 0.93 and _d.vir.size() < 5: _d.prox = randf_range(0.8, 1.5); _d.vir.append({"q": Vector2(randf_range(120, W - 120), randf_range(110, H - 90)), "f": randf() * TAU, "c": Color.from_hsv(randf(), 0.75, 0.95)}); Som.tocar("tique", -4.0, 0.6)
+	if _d.vir.is_empty(): _d.v += d / 7.0
+	if _d.v >= 1.0: _ganhou()
+func _clk_baixar(q: Vector2, on: bool) -> void:
+	if not on: return
+	if not _d.on: _d.pega = q.distance_to(_d.q) < 130; return
+	for i in range(_d.vir.size() - 1, -1, -1):
+		if q.distance_to(_vq(_d.vir[i])) < 52: _d.arq.append([_vq(_d.vir[i]), 1.0, _d.vir[i].c]); _d.vir.remove_at(i); Som.tocar("impacto", -2.0, 1.7); return
+func _clk_enviar(q: Vector2, on: bool) -> void: if on and not _d.on: _d.pega = q.distance_to(_d.q) < 130
+func _vq(v: Dictionary) -> Vector2: return v.q + Vector2(sin(_t * 2.3 + v.f), cos(_t * 1.7 + v.f)) * 34
+func _sinal() -> float: return W / 2 + sin(_t * 0.9) * 300 + sin(_t * 2.1) * 130
+func _pro_enviar(d: float) -> void:
+	if not _d.on: _espeta(d); return
+	_d.x = lerpf(_d.x, clampf(_m().x, 60, W - 60), 1.0 - exp(-10.0 * d)); _d.v = clampf(_d.v + (d / 6.0 if absf(_d.x - _sinal()) < 95 else -d * 0.05), 0.0, 1.0)
+	if _d.v >= 1.0: _ganhou()
+func _pen(q: Vector2, a: float, e := 1.0) -> void:
+	_tela.draw_set_transform(q, 0.0, Vector2(e, e * cos(a))); _tela.draw_rect(Rect2(-130, -38, 190, 76), Color("ff3d7f")); _tela.draw_rect(Rect2(-130, -38, 190, 76), Color("8a1040"), false, 5.0); _tela.draw_rect(Rect2(60, -25, 78, 50), Color("d5dae6")); for k in [-1, 1]: _tela.draw_rect(Rect2(92, k * 12 - 6, 18, 12), Color("5b6184"))
+	_tela.draw_circle(Vector2(-100, 0), 13, Color("40ff7a") if fmod(_t, 0.5) < 0.25 else Color("1c7a3c")); _olhos(Vector2(-25, 0), 34, (_m() - q).normalized()); _tela.draw_set_transform(Vector2.ZERO)
+func _computador() -> void:
+	_tela.draw_rect(Rect2(PORTA.x - 20, 90, 330, 440), Color("3a4060")); _tela.draw_rect(Rect2(PORTA.x - 20, 90, 330, 440), Color("6d78c4"), false, 6.0); _tela.draw_rect(Rect2(PORTA.x + 20, 120, 250, 140), Color("0c2a3a")); _tela.draw_rect(Rect2(PORTA.x - 24, PORTA.y - 32, 70, 64), Color("0b0d16")); _tela.draw_rect(Rect2(PORTA.x - 24, PORTA.y - 32, 70, 64), T.AMARELO, false, 5.0)
+	for i in 5: _tela.draw_rect(Rect2(PORTA.x + 30, 135 + i * 24, 60 + 150 * absf(sin(_t * 1.5 + i * 1.9)), 11), T.VERDE)
+func _folha(q: Vector2) -> void: _tela.draw_rect(Rect2(q - Vector2(15, 19), Vector2(30, 38)), Color("f4f6ff")); for k in 3: _tela.draw_line(q + Vector2(-9, -9 + k * 9), q + Vector2(9, -9 + k * 9), Color("5b8ae8"), 3.0)
+func _pen_tela(ida: bool) -> void:
+	_computador()
+	if _d.on: for i in 7: var f := fmod(_t * 0.5 + i / 7.0, 1.0); if ida != (not _d.vir.is_empty()) or not ida: _folha((PORTA + Vector2(130, -140)).lerp(_d.q + Vector2(-60, 0), f if ida else 1.0 - f) + Vector2(0, -sin(f * PI) * 130))
+	_pen(_d.q, _d.gira)
+	if not _d.on and not _d.pega: var a := 330.0 + sin(_t * 5) * 20; _tela.draw_colored_polygon(PackedVector2Array([Vector2(a + 330, 330), Vector2(a + 270, 300), Vector2(a + 270, 360)]), T.VERDE)
+	if _d.msg != "": _txt(Vector2(470, 160), _d.msg, 32, T.AMARELO)
+func _des_baixar() -> void:
+	_pen_tela(true)
+	if not _d.on: return
+	_barra(_d.v); _txt(Vector2(W / 2, 62), "PARADO: ESMAGUE OS VÍRUS!" if not _d.vir.is_empty() else "Baixando receitas_secretas.zip   %d%%" % int(_d.v * 100), 24, T.VERMELHO if not _d.vir.is_empty() else Color.WHITE)
+	for v in _d.vir:
+		var q := _vq(v); for i in 8: var a := i * TAU / 8 + _t * 1.4; _tela.draw_line(q + Vector2.from_angle(a) * 34, q + Vector2.from_angle(a) * (52 + sin(_t * 9 + i) * 5), v.c.darkened(0.25), 8.0); _tela.draw_circle(q + Vector2.from_angle(a) * 54, 7, v.c)
+		_tela.draw_circle(q, 40, v.c.darkened(0.3)); _tela.draw_circle(q, 35, v.c); _olhos(q, 36, (_m() - q).normalized()); _tela.draw_arc(q + Vector2(0, 14), 12, 0.2, PI - 0.2, 10, Color.BLACK, 4.0)
+	for s in _d.arq: s[1] -= 0.03; for i in 9: _tela.draw_circle(s[0] + Vector2.from_angle(i * 0.7) * (1.3 - s[1]) * 90, 10 * maxf(s[1], 0.0), s[2])
+	_d.arq = _d.arq.filter(func(s): return s[1] > 0.0)
+func _des_enviar() -> void:
+	_pen_tela(false)
+	if not _d.on: return
+	_barra(_d.v); var s := _sinal(); var ok := absf(_d.x - s) < 95; _txt(Vector2(W / 2, 62), "Enviando...   %d%%" % int(_d.v * 100) if ok else "SEM SINAL! Siga a faixa verde", 24, Color.WHITE if ok else T.VERMELHO)
+	_tela.draw_rect(Rect2(40, H - 74, W - 80, 58), Color("141a30")); _tela.draw_rect(Rect2(s - 95, H - 74, 190, 58), Color(T.VERDE, 0.55)); _tela.draw_line(Vector2(_d.x, H - 20), Vector2(_d.x, H - 112), Color("d5dae6"), 7.0); _tela.draw_circle(Vector2(_d.x, H - 114), 13, T.VERDE if ok else T.VERMELHO)
+	if ok: for i in 3: _tela.draw_arc(Vector2(_d.x, H - 114), 24 + i * 15 + fmod(_t * 30, 15), PI + 0.5, TAU - 0.5, 14, Color(T.VERDE, 0.9 - i * 0.25), 4.0)
+
+# ================= cofre pelo ouvido =================
+func _ini_segredo() -> void: _d = {"n": 0, "alvo": randi_range(15, 85), "a": 0.0, "ult": 0, "para": 0.0, "x": 0.0}
+func _num() -> int: return int(roundf(fposmod(_d.a, TAU) / TAU * 100.0)) % 100
+func _falta() -> int: var f := absi(_num() - int(_d.alvo)); return mini(f, 100 - f)
+func _pro_segredo(d: float) -> void:
+	var c := Vector2(W / 2, 340); var m := _m() - c
+	if m.length() > 40: _d.a = lerp_angle(_d.a, m.angle() + PI / 2, 1.0 - exp(-9.0 * d))
+	var perto := clampf(1.0 - _falta() / 25.0, 0.0, 1.0)
+	if _num() != _d.ult and _t - _d.x > 0.05: _d.ult = _num(); _d.x = _t; Som.tocar("tique", -22.0 + perto * 24.0, 0.7 + perto * 0.9)
+	_d.para = _d.para + d if _falta() <= 2 else 0.0
+	if _d.para > 0.9:
+		_d.n += 1; _d.para = 0.0; _d.alvo = (int(_d.alvo) + randi_range(25, 75)) % 100; Som.tocar("porta", 0.0, 1.4)
+		if _d.n >= 3: _ganhou()
+func _des_segredo() -> void:
+	var perto := clampf(1.0 - _falta() / 25.0, 0.0, 1.0); var c := Vector2(W / 2, 340) + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * perto * perto * 11.0
+	_tela.draw_rect(Rect2(c - Vector2(330, 290), Vector2(660, 540)), Color("6a7088")); _tela.draw_rect(Rect2(c - Vector2(330, 290), Vector2(660, 540)), Color("3a3f52"), false, 14.0); for k in [-1, 1]: _tela.draw_rect(Rect2(c + Vector2(-352, k * 170 - 35), Vector2(40, 70)), Color("3a3f52"))
+	_tela.draw_circle(c, 215, Color("23273a")); _tela.draw_circle(c, 200, Color("d5dae6"))
+	for i in 50: var a = i * TAU / 50 - PI / 2 - _d.a; _tela.draw_line(c + Vector2.from_angle(a) * (176 if i % 5 else 162), c + Vector2.from_angle(a) * 196, Color("23273a"), 3.0)
+	for i in 10: var a = i * TAU / 10 - PI / 2 - _d.a; _txt(c + Vector2.from_angle(a) * 138, str(i * 10), 24)
+	_tela.draw_circle(c, 88, Color("8d93b4")); _tela.draw_circle(c, 74, Color("b9bfd6")); _olhos(c, 74, (_m() - c).normalized(), perto > 0.9); _tela.draw_arc(c + Vector2(0, 24), 20, 0.2, PI - 0.2, 12, Color.BLACK, 5.0) if perto > 0.5 else _tela.draw_line(c + Vector2(-16, 34), c + Vector2(16, 34), Color.BLACK, 5.0)
+	_tela.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -196), c + Vector2(-17, -238), c + Vector2(17, -238)]), T.VERMELHO)
+	if _d.para > 0.0: _tela.draw_arc(c, 226, -PI / 2, -PI / 2 + TAU * _d.para / 0.9, 60, T.VERDE, 13.0)
+	for i in 3: _tela.draw_circle(Vector2(150, 230 + i * 90), 28, T.VERDE if i < _d.n else Color("26304e"))
+	var l := PackedVector2Array(); for i in 60: l.append(Vector2(1060 + i * 4, 330 + sin(i * 0.9 + _t * 22) * (4 + 85 * perto * perto) * sin(i * PI / 59))) 
+	_tela.draw_polyline(l, T.VERDE.lerp(T.VERMELHO, perto), 4.0); _txt(Vector2(1180, 460), "MUITO PERTO!" if perto > 0.85 else ("esquentando..." if perto > 0.45 else "silêncio..."), 24)
+
+# ================= câmera melecada =================
+func _ini_lente() -> void:
+	_d = {"s": [], "u": Vector2.ZERO, "quedas": 0, "tot": 220.0, "spl": 0.0, "sq": Vector2.ZERO}; for i in 220: _d.s.append(1.0)
+func _celula(i: int) -> Vector2: return Vector2(30 + (i % 22) * 60, 31 + (i / 22) * 62)
+func _pro_lente(d: float) -> void:
+	var m := _m(); var v: float = minf(m.distance_to(_d.u), 120.0); var de: Vector2 = _d.u; _d.u = m; _d.spl = maxf(_d.spl - d, 0.0); var soma := 0.0
+	for i in 220:
+		if _apertado and v > 1.0 and Geometry2D.get_closest_point_to_segment(_celula(i), de, m).distance_to(_celula(i)) < 85: _d.s[i] = maxf(_d.s[i] - v * 0.0065, 0.0)
+		soma += _d.s[i]
+	_d.tot = soma
+	if _d.quedas < 3 and soma < [150.0, 90.0, 40.0][_d.quedas]: # cai mais gosma
+		_d.quedas += 1; _d.sq = Vector2(randf_range(250, W - 250), randf_range(180, H - 180)); _d.spl = 0.5; Som.tocar("impacto", 2.0, 0.6); _treme = 0.15
+		for i in 220: _d.s[i] = maxf(_d.s[i], clampf(1.6 - _celula(i).distance_to(_d.sq) / 130.0, 0.0, 1.0))
+	elif soma < 7.0: _ganhou()
+func _des_lente() -> void:
+	# o que a câmera vê: três robozinhos dançando sem saber que são filmados
+	_tela.draw_rect(Rect2(0, 0, W, H), Color("8fc7e8")); _tela.draw_rect(Rect2(0, 430, W, 190), Color("5b6184"))
+	for k in 3: var c := Vector2(330 + k * 330, 370 - absf(sin(_t * 4 + k)) * 45); var co := Color.from_hsv(0.13 + k * 0.3, 0.6, 0.95); _tela.draw_rect(Rect2(c - Vector2(55, 40), Vector2(110, 130)), co); _tela.draw_rect(Rect2(c - Vector2(45, 125), Vector2(90, 78)), co.lightened(0.25)); _olhos(c - Vector2(0, 85), 44, Vector2(sin(_t * 3), 0)); for z in [-1, 1]: _tela.draw_line(c + Vector2(z * 55, -20), c + Vector2(z * 105, -70 + sin(_t * 8 + k) * 45), co.darkened(0.25), 16.0)
+	for i in 220: if _d.s[i] > 0.02: _tela.draw_circle(_celula(i) + Vector2(sin(i * 7.3) * 9, cos(i * 3.1) * 9), 40 + _d.s[i] * 12, Color(0.24 + 0.05 * sin(i), 0.5 + 0.06 * cos(i * 2), 0.12, minf(_d.s[i] * 1.2, 1.0)))
+	if _d.spl > 0.0: _txt(_d.sq, "PLOFT!", 74, Color("d8ff6a"))
+	var m := _m(); _tela.draw_rect(Rect2(m - Vector2(52, 34), Vector2(104, 68)), Color("ffd84a")); _tela.draw_rect(Rect2(m + Vector2(-52, 14), Vector2(104, 20)), Color("3fae4a")); _barra(1.0 - (_d.tot - 7.0) / 213.0)
+
+# ================= solda =================
+func _ini_solda() -> void:
+	var p2 := PackedVector2Array(); for i in 12: p2.append(Vector2(110 + i * 100, 330 + (randf_range(-170, 170) if i % 11 else 0.0)))
+	var tam := 0.0; for i in 11: tam += p2[i].distance_to(p2[i + 1])
+	_d = {"p": p2, "s": 0.0, "tam": tam, "fa": [], "luz": 0.0, "prox": 2.0, "fora": 0.0}
+func _no_fio(s: float) -> Vector2:
+	for i in 11:
+		var l: float = _d.p[i].distance_to(_d.p[i + 1])
+		if s <= l: return _d.p[i].lerp(_d.p[i + 1], s / l)
+		s -= l
+	return _d.p[11]
+func _pro_solda(d: float) -> void:
+	var o := _no_fio(_d.s); var m := _m(); _d.luz = maxf(_d.luz - d * 1.6, 0.0)
+	if _apertado and m.distance_to(o) < 48:
+		_d.s += d * 165.0; _d.fora = 0.0; _d.prox -= d
+		for i in 2: _d.fa.append([o, Vector2.from_angle(randf() * TAU) * randf_range(80, 420), 0.5])
+		if _d.prox <= 0.0: _d.prox = randf_range(1.6, 3.0); _d.luz = 1.0; Som.tocar("feixe_inicio", -6.0, 1.8) # clarão que ofusca
+	elif _apertado and _d.s > 0.0:
+		_d.fora += d
+		if _d.fora > 0.35: _d.fora = 0.0; _d.s = maxf(_d.s - 130.0, 0.0); _errou()
+	for f in _d.fa: f[0] += f[1] * d; f[1].y += 700 * d; f[2] -= d
+	_d.fa = _d.fa.filter(func(f): return f[2] > 0.0)
+	if _d.s >= _d.tam: _ganhou()
+func _des_solda() -> void:
+	_tela.draw_rect(Rect2(0, 0, W, H), Color("565d78")); for i in 5: _tela.draw_line(Vector2(i * 330, 0), Vector2(i * 330, H), Color("3f455c"), 5.0); for k in [30, H - 30]: _tela.draw_circle(Vector2(i * 330 + 30, k), 9, Color("8d93b4"))
+	for i in 11: _tela.draw_line(_d.p[i], _d.p[i + 1], Color("0a0b12"), 20.0); _tela.draw_circle(_d.p[i], 11, Color("0a0b12"))
+	var s := 0.0
+	while s < _d.s: var q := _no_fio(s); var f := clampf(1.0 - (_d.s - s) / 420.0, 0.0, 1.0); _tela.draw_circle(q, 14, Color("9aa3b8").lerp(Color("ff8a1e"), f)); _tela.draw_circle(q, 7, Color("c9d0de").lerp(Color("fff0a0"), f)); s += 13.0
+	var o := _no_fio(_d.s); _tela.draw_circle(o, 25 + sin(_t * 12) * 5, Color(1, 0.6, 0.1, 0.5)); _tela.draw_circle(o, 12, Color("fff6c8")); _tela.draw_arc(o, 48, 0, TAU, 30, Color(1, 1, 1, 0.35), 3.0)
+	for f in _d.fa: _tela.draw_circle(f[0], 4.5, Color(1, 0.8, 0.25, f[2] * 2))
+	var m := _m(); _tela.draw_line(m, m + Vector2(80, 130), Color("23273a"), 26.0); _tela.draw_line(m, m + Vector2(24, 39), T.AMARELO, 15.0); _barra(_d.s / _d.tam, T.AMARELO)
+	if _d.luz > 0.0: _tela.draw_rect(Rect2(0, 0, W, H), Color(1, 1, 0.92, minf(_d.luz, 0.93)))

@@ -63,6 +63,15 @@ func fantasma(f: bool) -> void:
 	anjo = f; mat.set_shader_parameter("fantasma", 1.0 if f else 0.0); _head.get_node("Aureola").visible = f; _torso.get_node("AsaL").visible = f; _torso.get_node("AsaR").visible = f
 	if f: for r in [1, 5, 6, 8, 10, 12]: _torso.get_node("Roupa%d" % r).visible = false # nada nas costas: ali vão as asas
 
+## Pendrive gigante na mão esquerda, com luzinha piscando.
+var _pen: Node3D
+func pendrive(on: bool) -> void:
+	if _pen: _pen.queue_free(); _pen = null
+	if not on: return
+	_pen = Node3D.new(); _fore_l.add_child(_pen); _pen.position = Vector3(0.05, -0.5, 0.1); _pen.rotation = Vector3(0.25, 0, 0); _pen.scale = Vector3.ONE * 1.8
+	for q in [[Vector3(0, 0, 0), Vector3(0.17, 0.3, 0.1), Color("ff3d7f"), 0.0], [Vector3(0, -0.2, 0), Vector3(0.11, 0.12, 0.06), Color("d5dae6"), 0.0], [Vector3(0, 0.06, 0.055), Vector3(0.07, 0.07, 0.02), Color("40ff7a"), 2.0]]:
+		var m := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = q[1]; m.mesh = b; m.position = q[0]; var c := StandardMaterial3D.new(); c.albedo_color = q[2]; c.roughness = 0.4; c.emission_enabled = q[3] > 0.0; c.emission = q[2]; c.emission_energy_multiplier = q[3]; m.material_override = c; _pen.add_child(m)
+
 func fone(l: bool) -> void:
 	var n: Node3D = _head.get_node("Fone")
 	if n.visible != l: n.visible = l

@@ -7,15 +7,16 @@ const PERS := preload("res://scenes/personagem.tscn")
 
 ## Tasks individuais possíveis em cada sala (sorteadas a cada partida).
 const TIPOS_SALA := {
-	"SalaDeControle": ["chao", "orbita", "danca", "robo"], "Armazem": ["pilha", "rato", "ima"], "SalaMedica": ["chao", "robo", "gosmas", "nucleo"], "Deposito": ["chao", "rato", "pilha", "vazamento"],
-	"SalaCentral": ["nucleo", "orbita", "danca"], "Laboratorio": ["gosmas", "nucleo", "orbita"], "SalaDaCaldeira": ["vazamento", "nucleo", "ima"], "Refeitorio": ["chao", "sopa", "gosmas", "pilha"],
-	"Oficina": ["chao", "ima", "robo", "vazamento"], "SalaDeSeguranca": ["danca", "rato", "sopa"],
+	"SalaDeControle": ["chao", "orbita", "danca", "robo", "segredo"], "Armazem": ["pilha", "rato", "ima", "solda"], "SalaMedica": ["chao", "robo", "gosmas", "nucleo", "lente"], "Deposito": ["chao", "rato", "pilha", "vazamento", "segredo", "solda"],
+	"SalaCentral": ["nucleo", "orbita", "danca", "lente"], "Laboratorio": ["gosmas", "nucleo", "orbita", "lente"], "SalaDaCaldeira": ["vazamento", "nucleo", "ima", "solda"], "Refeitorio": ["chao", "sopa", "gosmas", "pilha", "segredo"],
+	"Oficina": ["chao", "ima", "robo", "vazamento", "solda"], "SalaDeSeguranca": ["danca", "rato", "sopa", "segredo", "lente"],
 }
 ## Tasks de puxar algo de um lado ao outro da sala (atrapalha quem passa).
 const PUXAR := ["cabo", "mangueira"]
 const REGA := ["SalaMedica", "Laboratorio", "Refeitorio", "SalaCentral"]
 const NOMES := {
 	"cabo": "Puxar o cabo e ligar do outro lado da sala", "mangueira": "Levar a mangueira até a planta com sede", "chao": "Chão maluco: pise nos quadrados acesos",
+	"pendrive": "Baixar arquivos no pendrive e levar para outra sala", "segredo": "Abrir o cofre pelo ouvido", "lente": "Limpar a câmera melecada", "solda": "Soldar a rachadura",
 	"nucleo": "Acalmar o núcleo", "orbita": "Estilingue espacial", "pilha": "Guindaste bêbado", "ima": "Pescaria de parafusos", "gosmas": "Creche de gosmas", "robo": "Reanimar o robô", "vazamento": "Martelar vazamentos", "sopa": "Sopa sem gravidade", "rato": "Rato-robô no escuro", "danca": "O robô fora do ritmo",
 	"altura": "Alavanca ALTA: 2 amigos erguem 2 móveis, suba de um para o outro", "meia": "Alavanca média: 1 amigo ergue um móvel, pule, agarre e suba", "anjo": "Alavanca no alto: voe até ela e puxe", "gerador": "Pedalar o gerador + ligar a chave", "cofre": "Levar o reator dourado à área verde (2 armas)", "cego": "Labirinto invisível", "casal": "2 objetos flutuando nos 2 círculos ao mesmo tempo",
 }
@@ -222,6 +223,10 @@ func _sortear_tarefas() -> Array:
 		poco.shuffle(); var usados := {}; var n := 0
 		if fios.size() > 0 and Rede.regras.tarefas >= 2: # todo mundo ganha uma task de puxar pela sala
 			var q: Array = fios[nf % fios.size()]; nf += 1; usados[q[0]] = q[1]; n = 1; res.append({"i": res.size(), "dono": id, "tipo": q[1], "el": q[0], "sala": els[q[0]].sala, "feita": false})
+		if Rede.regras.tarefas >= 3: # e uma de pendrive: baixa em uma sala, envia em outra
+			var pn := poco.filter(func(q): return els[q[0]].tipo == "tarefa" and not els[q[0]].has("puxa") and not usados.has(q[0])); var a: String = pn[0][0] if pn.size() > 1 else ""
+			for q in pn:
+				if a != "" and els[q[0]].sala != els[a].sala: usados[a] = "pendrive"; usados[q[0]] = "pendrive"; n += 1; res.append({"i": res.size(), "dono": id, "tipo": "pendrive", "el": a, "el2": q[0], "etapa": 0, "sala": els[a].sala, "feita": false}); break
 		for volta in 2: # primeiro sem repetir tipo
 			for q in poco:
 				if n >= Rede.regras.tarefas: break
@@ -292,6 +297,7 @@ func _montar_duplas() -> void:
 ## Nome da task com os detalhes sorteados (onde fica a outra parte e quem é o parceiro).
 func nome_tarefa(t: Dictionary) -> String:
 	var n: String = NOMES[t.tipo]
+	if t.tipo == "pendrive": return "Baixar arquivos no pendrive (levar para: %s)" % nome_sala(els[t.el2].sala) if t.etapa == 0 else "Colocar o pendrive e enviar os arquivos"
 	if t.dono != 0: return n
 	if t.tipo == "gerador": n += " (%s)" % nome_sala(els[t.el2].sala)
 	elif t.tipo == "cego": n += ", mapa: %s" % nome_sala(els[t.el2].sala)
@@ -379,7 +385,7 @@ func _acao(id: String, e: Dictionary) -> Dictionary:
 			if cabos.has(Rede.meu_id()): return {"texto": "Guardar o cabo" if cabos[Rede.meu_id()].tipo == "cabo" else "Guardar a mangueira", "modo": "toque"} if cabos[Rede.meu_id()].el == id else {}
 			if t.is_empty() or _chao != null: return {}
 			if curtos.get(id, 0) > Time.get_ticks_msec(): return {"texto": "EM CURTO! Espere um pouco", "modo": "nada"}
-			return {"texto": NOMES[t.tipo], "modo": "toque"}
+			return {"texto": nome_tarefa(t), "modo": "toque"}
 		"encaixe": if cabos.has(Rede.meu_id()) and cabos[Rede.meu_id()].el + "b" == id: return {"texto": "LIGAR O CABO" if cabos[Rede.meu_id()].tipo == "cabo" else "REGAR A PLANTA", "modo": "toque"}
 		"alto": if (vivo and not coop_de(id).is_empty()) or (not vivo and not minha_tarefa(id).is_empty()): return {"texto": "Segure para puxar a alavanca", "modo": "segurar", "tempo": 3.0}
 		"especial":
@@ -474,6 +480,7 @@ func _pode_abrir(id: String) -> void:
 		if _chao: return
 		_chao = preload("res://scripts/chao_maluco.gd").new(); _chao.p = self; _chao.sala = t.sala; _chao.volta = els[id].pos; add_child(_chao); hud.aviso("Corra e pise em cada quadrado aceso!", T.VERDE)
 		_chao.terminou.connect(func(ok: bool): _chao.queue_free(); _chao = null; if ok: _concluir_minha(id))
+	elif t.tipo == "pendrive": _abrir_minijogo("enviar" if t.etapa else "baixar", id)
 	else: _abrir_minijogo(t.tipo, id)
 
 func _abrir_minijogo(tipo: String, el: String) -> void:
@@ -583,7 +590,15 @@ func h_concluir(id: int, i: int) -> void:
 		var a: Dictionary = h_aberta.get(id, {}); var el: String = tarefas[i].el
 		if a.get("el", "") != el or Time.get_ticks_msec() - a.t < (4000 if tarefas[i].tipo == "chao" else 1000) or not _perto(id, el, 5.0): Guarda.falta(id, "concluir task sem fazer", 2); return
 		h_aberta.erase(id)
+	if tarefas[i].tipo == "pendrive" and tarefas[i].etapa == 0: _pendrive.rpc(i); return
 	_conclui(id, i)
+
+## Baixou os arquivos: agora a task é na outra sala, e o pendrive vai na mão da pessoa.
+@rpc("authority", "call_local", "reliable")
+func _pendrive(i: int) -> void:
+	var t: Dictionary = tarefas[i]; t.etapa = 1; t.el = t.el2; t.sala = els[t.el].sala
+	if jogs.has(t.dono): jogs[t.dono].boneco.pendrive(true)
+	if t.dono == Rede.meu_id(): Som.tocar("tarefa_ok"); hud.aviso("Pendrive pronto! Leve até: %s" % nome_sala(t.sala), T.AMARELO)
 
 func _conclui(id: int, i: int) -> void:
 	_feita.rpc(i); _progresso(); _verificar()
@@ -638,6 +653,7 @@ func _recebe(txt: String) -> void: hud.aviso(txt, T.AMARELO); Som.tocar("erro")
 @rpc("authority", "call_local", "reliable")
 func _feita(i: int) -> void:
 	tarefas[i].feita = true; var t: Dictionary = tarefas[i]; var minha: bool = t.dono == Rede.meu_id()
+	if t.tipo == "pendrive" and jogs.has(t.dono): jogs[t.dono].boneco.pendrive(false)
 	if minijogo and t.dono == 0 and minijogo.ti == i and minijogo._fim < 0.0: _fechar_minijogo()
 	if minha or minha_dupla(t): Som.tocar("tarefa_ok"); hud.aviso(("DUPLA: " if t.dono == 0 else "") + NOMES[t.tipo] + " - CONCLUÍDA!", T.VERDE)
 	_marcar_zonas()
