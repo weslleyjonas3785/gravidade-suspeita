@@ -158,8 +158,23 @@ func _mover(delta: float) -> void:
 		_tentar_agarrar()
 		if pendurado == null and local: _agarrar_parado(dir)
 	if global_position.y < -5.0: posicionar(Vector3(0, 0.1, 6.5), 0.0)
+	_nao_sai(delta)
 	if local: arma.controlar(delta, livre and vivo and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	_enviar(delta)
+
+
+## Rede de segurança: se de algum jeito parar fora da usina, volta para o último lugar bom.
+var _bom := Vector3.INF
+var _fora_t := 0.0
+func _nao_sai(delta: float) -> void:
+	var p := get_tree().current_scene
+	if not p.has_method("dentro"): return
+	if p.dentro(global_position):
+		_fora_t = 0.0
+		if is_on_floor(): _bom = global_position
+		return
+	_fora_t += delta
+	if _fora_t > 0.15 and _bom != Vector3.INF: _fora_t = 0.0; posicionar(_bom + Vector3.UP * 0.05, rotation.y)
 
 
 ## No pulo, agarra a beira de um móvel que outra pessoa está segurando no ar.
@@ -196,6 +211,7 @@ func _agarrar_parado(dir: Vector3) -> void:
 		var n := Vector3(r.normal.x, 0, r.normal.z).normalized(); var cima := Vector3(r.position.x, global_position.y + 2.3, r.position.z) - n * 0.25
 		var t := esp.intersect_ray(PhysicsRayQueryParameters3D.create(cima, cima - Vector3.UP * 1.35, 3, [get_rid()]))
 		if t.is_empty() or t.normal.y < 0.8 or t.position.y - global_position.y > 2.15 or not t.collider is Node3D: continue
+		if _arquitetura(t.collider): continue # parede, moldura e teto não são para subir
 		var q: Node = t.collider # as plataformas das alavancas só com ajuda de um amigo
 		while q != null and q != p:
 			if q.is_in_group("so_com_amigo"): return
@@ -204,6 +220,12 @@ func _agarrar_parado(dir: Vector3) -> void:
 		if _ocupado(_em_cima_dele(), 3): pendurado = null; _pend_parado = false; continue
 		_pend_t = 0.0; _sobe = -1.0; velocity = Vector3.ZERO; _apoio = null; _pendurou.rpc(-2); Som.tocar_em(self, global_position, "impacto", -8.0, 15.0, 1.5); _avisar_agarrou(); return
 
+
+func _arquitetura(q: Node) -> bool:
+	while q != null:
+		if q.name == "Arquitetura" or q.name == "Fechamento": return true
+		q = q.get_parent()
+	return false
 
 func _fora() -> Vector3: var n := pendurado.global_basis * _pend_n; n.y = 0.0; return n.normalized()
 func _beira() -> Vector3: var v := pendurado.global_transform * _pend_p + _fora() * 0.5 - Vector3.UP * 1.75; v.y = maxf(v.y, 0.03); return v

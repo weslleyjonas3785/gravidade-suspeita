@@ -120,6 +120,7 @@ func _ready() -> void:
 	var m: Node3D = load("res://scenes/map.tscn").instantiate(); m.name = "Map"; add_child(m)
 	for l in m.find_children("*", "Label3D", true, false):
 		if l.is_in_group("room_labels"): l.visible = false
+	_fechar_mapa_solido(m)
 	_luzes = m.find_children("*", "OmniLight3D", true, false)
 	_montar()
 	objetos = preload("res://scripts/objetos.gd").new(); objetos.name = "Objetos"; add_child(objetos); objetos.iniciar(self, self)
@@ -156,6 +157,39 @@ func _poli(r: String) -> PackedVector2Array:
 		for v in mapa.salas[r].poli: q.append(Vector2(v[0], v[1]))
 		_polis[r] = q
 	return _polis[r]
+## A parte alta das paredes é só uma folha fina: atrás dela vai um bloco grosso e invisível, e os corredores ganham teto.
+func _fechar_mapa_solido(m: Node3D) -> void:
+	var corpo := StaticBody3D.new(); corpo.name = "Fechamento"; add_child(corpo)
+	var poe := func(ps: PackedVector3Array) -> void: var c := ConvexPolygonShape3D.new(); c.points = ps; var n := CollisionShape3D.new(); n.shape = c; corpo.add_child(n)
+	for w in m.find_children("ParedesAltas", "MeshInstance3D", true, false):
+		var f: PackedVector3Array = w.mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var n := (f[i + 2] - f[i]).cross(f[i + 1] - f[i]).normalized() # aponta para dentro da sala
+			if n.length() < 0.5 or absf(n.y) > 0.1: continue
+			var ps := PackedVector3Array(); for k in 3: ps.append(w.global_transform * f[i + k]); ps.append(w.global_transform * (f[i + k] - n * 0.7))
+			poe.call(ps)
+	for q in mapa.corredores: # teto dos corredores
+		var pol := _pol_corredor(q)
+		for c in Geometry2D.decompose_polygon_in_convex(pol):
+			var ps := PackedVector3Array(); for v in c: ps.append(Vector3(v.x, 5.4, v.y)); ps.append(Vector3(v.x, 7.2, v.y))
+			poe.call(ps)
+	var t := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(170, 2, 120); t.shape = b; t.position.y = 8.25; corpo.add_child(t) # por cima de tudo
+
+func _pol_corredor(q) -> PackedVector2Array:
+	var r := PackedVector2Array(); for v in (q.poli if q is Dictionary else q): r.append(Vector2(v[0], v[1]))
+	return r
+
+## O ponto está dentro de alguma sala ou corredor? (com folga da largura de uma pessoa)
+var _areas: Array = []
+func dentro(v: Vector3) -> bool:
+	if v.y > 7.2 or v.y < -1.0: return false
+	if _areas.is_empty():
+		for r in mapa.salas: _areas.append(Geometry2D.offset_polygon(_poli(r), 0.25)[0])
+		for q in mapa.corredores: _areas.append(Geometry2D.offset_polygon(_pol_corredor(q), 0.25)[0])
+	var p := Vector2(v.x, v.z)
+	for a in _areas: if Geometry2D.is_point_in_polygon(p, a): return true
+	return false
+
 func nome_sala(r: String) -> String: return titulo(r).capitalize().replace(" De ", " de ").replace(" Da ", " da ")
 func titulo(r: String) -> String: return mapa.salas[r].titulo if mapa.salas.has(r) else ""
 

@@ -100,7 +100,7 @@ func _baixar(v: String, sha: String) -> void:
 	else: _janela("Atualizado! Feche e abra o jogo de novo.", [["FECHAR", func(): get_tree().quit()]])
 
 func _pedir_instalador(msg: String) -> void:
-	_janela(msg, [["BAIXAR", func(): OS.shell_open("https://github.com/weslleyjonas3785/gravidade-suspeita/raw/main/INSTALADOR/Instalar-Gravidade-Suspeita.exe"); _fechar()], ["Agora não", _fechar]])
+	_janela(msg, [["BAIXAR", func(): OS.shell_open("https://github.com/weslleyjonas3785/gravidade-suspeita/raw/main/Instalar-Gravidade-Suspeita.exe"); _fechar()], ["Agora não", _fechar]])
 
 ## Troca o pacote instalado pelo novo. Se algo falhar, devolve o antigo.
 func _trocar(arq: String) -> bool:
