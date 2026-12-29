@@ -26,9 +26,11 @@ const CORES := [Color("e8762a"), Color("2f7be8"), Color("35b454"), Color("e0323f
 const NOMES_CORES := ["Laranja", "Azul", "Verde", "Vermelho", "Amarelo", "Roxo", "Rosa", "Ciano", "Branco", "Preto", "Marrom", "Limão"]
 const CHAPEUS := ["Sem chapéu", "Capacete", "Boné", "Cozinheiro", "Cartola", "Coroa", "Alien", "Festa", "Viking", "Macaco", "Cervo", "Boi", "Veado", "Cavalo", "Porco", "Panda", "Sapo", "Galinha", "Coelho", "Leão"]
 const ROUPAS := ["Só o macacão", "Operário", "Jaleco", "Terno", "Colete", "Herói", "Mergulhador", "Vaquinha", "Abelha", "Onça", "Mochila a jato", "Poncho", "Tartaruga"]
+## Mesma ordem das roupas: cada conjunto é dividido em peitoral (com braços e costas) e pernas (com sapatos).
+const PERNAS := ["Só o macacão", "Operário", "Calça social cinza", "Terno", "Jeans", "Herói", "Pé de pato", "Vaquinha", "Abelha", "Onça", "Piloto", "Calça bege", "Tartaruga"]
 
 var dados := {
-	"jogador": {"nome": "Jogador", "cor": 0, "chapeu": 1, "roupa": 1},
+	"jogador": {"nome": "Jogador", "cor": 0, "chapeu": 1, "roupa": 1, "pernas": 1},
 	"audio": {"geral": 80, "efeitos": 90, "musica": 45, "voz": 100, "microfone": 100, "modo_voz": 0, "aparelho": "Default"},
 	"video": {"tela_cheia": false, "vsync": true, "escala": 100, "sombras": true, "msaa": 1, "brilho": 100, "campo": 70, "sensibilidade": 100, "inverter": false, "limite": 0},
 	"teclas": {}, "regras": {}, "versao": 0,

@@ -37,7 +37,7 @@ func _ready() -> void:
 	Rede.lista_mudou.connect(_lista); Som.musica("sala"); _lista(); _capturar(true)
 
 
-func _aparencia(d: Dictionary) -> Array: return [d.nome, d.cor, d.chapeu, d.roupa]
+func _aparencia(d: Dictionary) -> Array: return [d.nome, d.cor, d.chapeu, d.roupa, d.pernas]
 
 func _desenhar_engrenagem() -> void:
 	var c := _engr.size / 2.0; var g := Time.get_ticks_msec() * 0.0006
@@ -121,7 +121,7 @@ func _armario() -> void:
 	v.add_child(T.rotulo("Cor")); var g := GridContainer.new(); g.columns = 6; v.add_child(g); var bs := []; var rot := []
 	for i in Config.CORES.size():
 		var b := Button.new(); b.custom_minimum_size = Vector2(72, 52); b.tooltip_text = Config.NOMES_CORES[i]; g.add_child(b); bs.append(b); b.pressed.connect(func(): d.cor = i; Som.tocar("clique"); Rede.atualizar_meus_dados())
-	for x in [["chapeu", "Chapéu / máscara", Config.CHAPEUS], ["roupa", "Roupa", Config.ROUPAS]]:
+	for x in [["chapeu", "Cabeça", Config.CHAPEUS], ["roupa", "Peitoral", Config.ROUPAS], ["pernas", "Pernas", Config.PERNAS]]:
 		var l := T.linha(); v.add_child(l); var nm := T.rotulo(x[1]); nm.custom_minimum_size.x = 150; l.add_child(nm); var q := T.rotulo(x[2][d[x[0]]], 20, T.AMARELO, true); q.custom_minimum_size.x = 180; rot.append([q, x])
 		var muda := func(s: int): # pula o que outra pessoa já está usando
 			var k: int = d[x[0]]
@@ -130,6 +130,7 @@ func _armario() -> void:
 				if not Rede.usado(x[0], k, Rede.meu_id()): break
 			d[x[0]] = k; q.text = x[2][k]; Som.tocar("clique"); Rede.atualizar_meus_dados()
 		l.add_child(T.botao("<", muda.bind(-1), 60)); l.add_child(q); l.add_child(T.botao(">", muda.bind(1), 60))
+	v.add_child(T.botao("Pernas iguais ao peitoral", func(): d.pernas = d.roupa; Som.tocar("clique"); Rede.atualizar_meus_dados(), 0, 18))
 	v.add_child(T.botao("Pronto", _fechar, 0, 22))
 	_refazer = func():
 		var minha: int = Rede.jogadores[Rede.meu_id()].cor

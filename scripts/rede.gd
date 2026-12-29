@@ -46,7 +46,7 @@ func anfitriao() -> bool:
 
 func meus_dados() -> Dictionary:
 	var j: Dictionary = Config.dados.jogador
-	return {"nome": j.nome, "cor": j.cor, "chapeu": j.chapeu, "roupa": j.roupa, "versao": ProjectSettings.get_setting("application/config/version", ""), "aparelho": Guarda.aparelho()}
+	return {"nome": j.nome, "cor": j.cor, "chapeu": j.chapeu, "roupa": j.roupa, "pernas": j.pernas, "versao": ProjectSettings.get_setting("application/config/version", ""), "aparelho": Guarda.aparelho()}
 
 
 ## Endereço do servidor de salas (dados/servidor.txt). Vazio = conexão direta entre os jogadores.
@@ -226,18 +226,18 @@ func _process(d: float) -> void:
 # ---------- lista de jogadores (só o anfitrião altera) ----------
 func _limpar(d: Dictionary) -> Dictionary:
 	var nome := str(d.get("nome", "")).strip_edges().replace("\n", " ").left(14)
-	return {"nome": nome if nome != "" else "Jogador", "cor": clampi(int(d.get("cor", 0)), 0, Config.CORES.size() - 1), "chapeu": clampi(int(d.get("chapeu", 0)), 0, Config.CHAPEUS.size() - 1), "roupa": clampi(int(d.get("roupa", 0)), 0, Config.ROUPAS.size() - 1)}
+	return {"nome": nome if nome != "" else "Jogador", "cor": clampi(int(d.get("cor", 0)), 0, Config.CORES.size() - 1), "chapeu": clampi(int(d.get("chapeu", 0)), 0, Config.CHAPEUS.size() - 1), "roupa": clampi(int(d.get("roupa", 0)), 0, Config.ROUPAS.size() - 1), "pernas": clampi(int(d.get("pernas", 1)), 0, Config.PERNAS.size() - 1)}
 
 func _incluir(id: int, d: Dictionary, bot := false) -> void:
 	var j := _limpar(d); j.bot = bot; j.pronto = bot or (jogadores.has(id) and jogadores[id].pronto)
-	# cor, chapéu e roupa de alguém ninguém mais pode usar
-	for c in [["cor", Config.CORES.size()], ["chapeu", Config.CHAPEUS.size()], ["roupa", Config.ROUPAS.size()]]:
+	# cor e peças de roupa de alguém ninguém mais pode usar
+	for c in [["cor", Config.CORES.size()], ["chapeu", Config.CHAPEUS.size()], ["roupa", Config.ROUPAS.size()], ["pernas", Config.PERNAS.size()]]:
 		if usado(c[0], j[c[0]], id) and jogadores.has(id) and not usado(c[0], jogadores[id][c[0]], id): j[c[0]] = jogadores[id][c[0]]
 		while usado(c[0], j[c[0]], id): j[c[0]] = (j[c[0]] + 1) % c[1]
 	jogadores[id] = j; _espalhar()
 
 ## Todo mundo entra na sala vestido de operário; quem quiser troca no armário.
-func _uniforme() -> void: Config.dados.jogador.chapeu = 1; Config.dados.jogador.roupa = 1
+func _uniforme() -> void: Config.dados.jogador.chapeu = 1; Config.dados.jogador.roupa = 1; Config.dados.jogador.pernas = 1
 
 ## Por que amigos de outra casa talvez não consigam entrar (vazio = tudo certo).
 func aviso_rede() -> String:
@@ -279,7 +279,7 @@ func _recusado(msg: String) -> void: _cair(msg)
 func _lista(j: Dictionary, r: Dictionary) -> void:
 	jogadores = j; regras = r
 	if j.has(meu_id()):
-		for c in ["cor", "chapeu", "roupa"]: Config.dados.jogador[c] = j[meu_id()][c]
+		for c in ["cor", "chapeu", "roupa", "pernas"]: Config.dados.jogador[c] = j[meu_id()][c]
 	lista_mudou.emit()
 
 func atualizar_meus_dados() -> void:
@@ -305,7 +305,8 @@ func por_bot() -> void:
 	if not anfitriao() or jogadores.size() >= MAXIMO: return
 	var id := 1000001
 	while jogadores.has(id): id += 1
-	_incluir(id, {"nome": NOMES_BOTS[(id - 1000001) % NOMES_BOTS.size()], "cor": randi() % 12, "chapeu": randi_range(1, Config.CHAPEUS.size() - 1), "roupa": randi_range(1, Config.ROUPAS.size() - 1)}, true)
+	var rp := randi_range(1, Config.ROUPAS.size() - 1)
+	_incluir(id, {"nome": NOMES_BOTS[(id - 1000001) % NOMES_BOTS.size()], "cor": randi() % 12, "chapeu": randi_range(1, Config.CHAPEUS.size() - 1), "roupa": rp, "pernas": rp if randf() < 0.6 else randi_range(1, Config.PERNAS.size() - 1)}, true)
 
 func tirar_bot() -> void:
 	for id in jogadores.keys():

@@ -15,7 +15,7 @@ func _ready() -> void:
 	preload("res://scripts/ambiente.gd").criar(self); add_child(load("res://scenes/sala.tscn").instantiate())
 	_cam = Camera3D.new(); _cam.fov = 60; _cam.current = true; add_child(_cam); var eu: Dictionary = Config.dados.jogador
 	for i in 4:
-		var b: Node3D = load("res://scenes/personagem.tscn").instantiate(); add_child(b); b.position = Vector3(1.9 + i * 1.15, 0, 2.6 - absf(i - 1.5) * 0.5); b.rotation.y = -0.25 - i * 0.08; b.aplicar({"cor": [eu.cor, 1, 3, 5][i], "chapeu": [eu.chapeu, 4, 3, 8][i], "roupa": [eu.roupa, 3, 2, 5][i]})
+		var b: Node3D = load("res://scenes/personagem.tscn").instantiate(); add_child(b); b.position = Vector3(1.9 + i * 1.15, 0, 2.6 - absf(i - 1.5) * 0.5); b.rotation.y = -0.25 - i * 0.08; b.aplicar({"cor": [eu.cor, 1, 3, 5][i], "chapeu": [eu.chapeu, 4, 3, 8][i], "roupa": [eu.roupa, 3, 2, 5][i], "pernas": [eu.pernas, 3, 2, 5][i]})
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; Som.musica("sala"); Rede.falhou.connect(func(m): _aviso(m)); Rede.lista_mudou.connect(_entrou); Procura.mudou.connect(_listar)
 	var c := CanvasLayer.new(); add_child(c); _ui = Control.new(); _ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _ui.theme = T.tema(); c.add_child(_ui)
 	_ver = T.botao("", func(): Atualiza.conferir(true), 0, 18); _ui.add_child(_ver); Atualiza.mudou.connect(_versao); _versao()

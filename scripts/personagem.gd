@@ -47,19 +47,22 @@ func _tingir(m: MeshInstance3D) -> void:
 	if m.mesh == null: return
 	for i in m.mesh.get_surface_count(): m.set_surface_override_material(i, mat if m.mesh.surface_get_material(i) == MAT else null)
 
-## Troca o corpo inteiro: quadril, tronco, braços, mãos, pernas, sapatos e o que vai nas costas.
+## Peitoral troca tronco, braços, mãos e costas; pernas troca quadril, pernas e sapatos.
 var _roupa := -1
-func _vestir(r: int) -> void:
-	if r == _roupa: return
-	_roupa = r; var l: MeshLibrary = load("res://meshes/roupa_%d.res" % r)
-	for x in [[_hips, 0], [_torso, 1], [_arm_l, 2], [_arm_r, 2], [_fore_l, 3], [mao, 3], [_leg_l, 4], [_leg_r, 4], [_shin_l, 5], [_shin_r, 5], [_torso.get_node("Costas"), 6]]:
+var _pernas := -1
+func _vestir(r: int, pr: int) -> void:
+	if r != _roupa: _roupa = r; _pecas(r, [[_torso, 1], [_arm_l, 2], [_arm_r, 2], [_fore_l, 3], [mao, 3], [_torso.get_node("Costas"), 6]])
+	if pr != _pernas: _pernas = pr; _pecas(pr, [[_hips, 0], [_leg_l, 4], [_leg_r, 4], [_shin_l, 5], [_shin_r, 5]])
+func _pecas(r: int, partes: Array) -> void:
+	var l: MeshLibrary = load("res://meshes/roupa_%d.res" % r)
+	for x in partes:
 		x[0].mesh = l.get_item_mesh(x[1]) if x[1] in l.get_item_list() else null; _tingir(x[0])
 
 func aplicar(d: Dictionary) -> void:
 	mat.set_shader_parameter("cor", Config.CORES[d.cor])
 	for i in Config.CHAPEUS.size() - 1: _head.get_node("Chapeu%d" % (i + 1)).visible = i + 1 == d.chapeu
 	_head.get_node("OlhosX").position = Vector3(0, 0.07, 0.05) if d.chapeu >= 9 else Vector3.ZERO
-	_vestir(d.roupa)
+	_vestir(d.roupa, d.get("pernas", d.roupa))
 
 
 ## Morto vira anjinho: asas, auréola e corpo clarinho.
