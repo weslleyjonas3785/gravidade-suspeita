@@ -134,12 +134,13 @@ func _executar(alvo: int, era: bool, vez: int) -> void:
 	Som.tocar("feixe_inicio"); var tw := create_tween(); tw.tween_method(func(k: float): if is_instance_valid(j): j.posicionar(de.lerp(ate, k) + Vector3.UP * sin(k * PI) * 2.0, lerp_angle(y0, 0.0, k)), 0.0, 1.0, 1.3)
 	if await _parou(2.2, vez) or not is_instance_valid(j): return
 	Som.laco("choque_laco", true, -2.0); j.boneco.choque = true; p.raios(c + Vector3(0, 1.3, 0.1), 3.2, 1.3); p.raios(c + Vector3(-0.95, 1.6, -0.5), 3.2, 0.6); p.raios(c + Vector3(0.95, 1.6, -0.5), 3.2, 0.6); _piscar(3.2, vez)
-	for q in [[0.5, 1.25], [1.1, 0.95], [1.7, 1.4]]: get_tree().create_timer(q[0]).timeout.connect(func(): if vez == _vez and _ui != null: Som.tocar("pum", 1.0, q[1]); _nuvem(c + Vector3(0, 0.8, -0.1), Color(0.45, 0.85, 0.2, 0.45), 9, 0.7))
-	if await _parou(2.3, vez) or not is_instance_valid(j): return
-	Som.tocar("pum", 7.0, 0.8); _nuvem(c + Vector3(0, 0.85, -0.1), Color(0.45, 0.85, 0.2, 0.55), 26, 0.9)
-	if await _parou(0.9, vez) or not is_instance_valid(j): return
-	Som.laco("choque_laco", false); j.boneco.morrer_sentado(); Som.tocar("morte", -4.0, 0.7); _nuvem(c + Vector3(0, 2.0, 0), Color(0.35, 0.35, 0.38, 0.5), 20, 0.6)
-	if await _parou(1.7, vez): return
+	if await _parou(3.2, vez) or not is_instance_valid(j): return
+	# o choque acaba, silêncio... e sai o pum: som, nuvem verde e um pulinho na cadeira
+	Som.laco("choque_laco", false); j.boneco.choque = false; Som.tocar("pum", 4.0); _nuvem(c + Vector3(0, 0.85, -0.1), Color(0.45, 0.85, 0.2, 0.55), 26, 0.9)
+	var pulo := create_tween(); pulo.tween_method(func(k: float): if is_instance_valid(j): j.posicionar(ate + Vector3.UP * absf(sin(k * PI * 3.0)) * 0.13 * (1.0 - k), 0.0), 0.0, 1.0, 1.0)
+	if await _parou(1.5, vez) or not is_instance_valid(j): return
+	j.boneco.morrer_sentado(); Som.tocar("morte", -4.0, 0.7); _nuvem(c + Vector3(0, 2.0, 0), Color(0.35, 0.35, 0.38, 0.5), 20, 0.6)
+	if await _parou(1.4, vez): return
 	if Rede.regras.revelar: _titulo.text = "%s %s O SABOTADOR" % [nome.to_upper(), "ERA" if era else "NÃO ERA"]; _titulo.add_theme_color_override("font_color", T.VERDE if era else T.AMARELO)
 	else: _titulo.text = "%s FOI ELETROCUTADO" % nome.to_upper()
 	Som.tocar("tarefa_ok" if era else "erro")

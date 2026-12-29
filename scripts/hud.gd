@@ -16,13 +16,14 @@ var _papel: Control
 var _aberto := 0.0
 var _giro := 0.0
 var _f: Font
+var gps: Node
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; theme = T.tema(); _f = get_theme_default_font()
 	chat = preload("res://scripts/chat.gd").new(); chat.liberado = func() -> bool: return p.fase == "reuniao" # só na mesa
 	chat.pode_ver = func(id: int) -> bool: return p.fase == "fim" or p.eu() == null or not p.eu().vivo or (p.jogador(id) and p.jogador(id).vivo)
-	add_child(chat)
+	add_child(chat); gps = preload("res://scripts/gps.gd").new(); gps.p = p; add_child(gps)
 
 
 func aviso(t: String, cor := Color.WHITE) -> void:
@@ -100,7 +101,7 @@ func _draw() -> void:
 		for q in p.tarefas:
 			if p.minha_dupla(q): _txt(Vector2(20, y), "%s: %s" % [p.nome_sala(q.sala), p.nome_tarefa(q)], 15, T.VERDE if q.feita else Color(1, 0.92, 0.75)); y += 20
 	# emergências
-	var ya := 82.0; var pisca := fmod(Time.get_ticks_msec() * 0.002, 1.0) < 0.6
+	var ya: float = 82.0 + gps.desenhar(self, get_process_delta_time()); var pisca := fmod(Time.get_ticks_msec() * 0.002, 1.0) < 0.6
 	for k in p.emergs:
 		var e: Dictionary = p.emergs[k]; var nm: String = p.EMERG[k].nome + (" - " + p.titulo(e.sala) if k in p.COM_SALA else "")
 		_txt(Vector2(c.x, ya), nm + ("  %d s" % int(ceil(e.resta)) if e.resta < 1000 else ""), 24, T.VERMELHO if pisca else T.AMARELO, 1); _txt(Vector2(c.x, ya + 23), p.EMERG[k].dica, 17, Color.WHITE, 1); ya += 56

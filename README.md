@@ -27,3 +27,6 @@ Todos precisam estar na mesma versão do jogo.
 - `Instalar-Gravidade-Suspeita.exe`: instalador do jogo
 - `atualizacao/`: pacote da atualização automática
 - `servidor/`: servidor de salas opcional (Cloudflare), desligado
+
+## Créditos
+- Som de pum: gravação de uso livre (CC0) do BigSoundBank, pelo pacote FartPack.

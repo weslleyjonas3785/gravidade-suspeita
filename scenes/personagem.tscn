@@ -1,56 +1,45 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/personagem.gd" id="1_3iyst"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_hips.res" id="2_1o3hm"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_torso.res" id="3_5lcfw"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_head.res" id="4_g5buy"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_olhos.res" id="5_ykhag"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_olhos_x.res" id="6_a7v1s"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_fone.res" id="7_iku23"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_aureola.res" id="8_aw1ma"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_1.res" id="9_g4b8b"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_2.res" id="10_rp5ic"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_3.res" id="11_31lcx"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_4.res" id="12_is3wa"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_5.res" id="13_s5p2u"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_6.res" id="14_4i6vg"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_7.res" id="15_ooml0"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_8.res" id="16_8x6ek"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_9.res" id="17_bie5h"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_10.res" id="18_pd6mj"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_11.res" id="19_etcnn"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_12.res" id="20_mrrld"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_13.res" id="21_1aux6"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_14.res" id="22_2h036"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_15.res" id="23_qtegd"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_16.res" id="24_n7ea7"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_17.res" id="25_g1jee"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_18.res" id="26_mdv1p"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_19.res" id="27_uebol"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_asa_l.res" id="28_be60h"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_asa_r.res" id="29_44pxp"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_1.res" id="30_rtvxi"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_2.res" id="31_peaam"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_3.res" id="32_w1csv"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_4.res" id="33_5e2nj"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_5.res" id="34_7780s"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_6.res" id="35_dxicv"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_7.res" id="36_kot3m"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_8.res" id="37_mymnw"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_9.res" id="38_lw3jd"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_10.res" id="39_2rgsn"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_11.res" id="40_p8u4f"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_roupa_12.res" id="41_642cq"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_arm_l.res" id="42_6s1qq"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_forearm_l.res" id="43_rsyrm"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_arm_r.res" id="44_jbj7h"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_forearm_r.res" id="45_0ksv4"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_leg_l.res" id="46_f251p"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_shin_l.res" id="47_vmati"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_leg_r.res" id="48_0d0n0"]
-[ext_resource type="ArrayMesh" path="res://meshes/player_shin_r.res" id="49_haig3"]
+[ext_resource type="Script" path="res://scripts/personagem.gd" id="1_5uq2u"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_hips.res" id="2_xikec"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_torso.res" id="3_oste8"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_head.res" id="4_pu1nb"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_olhos.res" id="5_m1crm"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_olhos_x.res" id="6_2mdk5"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_fone.res" id="7_7bt1k"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_aureola.res" id="8_yn8vl"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_1.res" id="9_ay0hb"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_2.res" id="10_gb1si"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_3.res" id="11_lm3vc"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_4.res" id="12_3iyst"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_5.res" id="13_1o3hm"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_6.res" id="14_5lcfw"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_7.res" id="15_g5buy"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_8.res" id="16_ykhag"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_9.res" id="17_a7v1s"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_10.res" id="18_iku23"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_11.res" id="19_aw1ma"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_12.res" id="20_g4b8b"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_13.res" id="21_rp5ic"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_14.res" id="22_31lcx"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_15.res" id="23_is3wa"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_16.res" id="24_s5p2u"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_17.res" id="25_4i6vg"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_18.res" id="26_ooml0"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_chapeu_19.res" id="27_8x6ek"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_asa_l.res" id="28_bie5h"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_asa_r.res" id="29_pd6mj"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_costas.res" id="30_etcnn"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_arm_l.res" id="31_mrrld"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_forearm_l.res" id="32_1aux6"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_arm_r.res" id="33_2h036"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_forearm_r.res" id="34_qtegd"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_leg_l.res" id="35_n7ea7"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_shin_l.res" id="36_g1jee"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_leg_r.res" id="37_mdv1p"]
+[ext_resource type="ArrayMesh" path="res://meshes/player_shin_r.res" id="38_uebol"]
 
-[sub_resource type="Animation" id="Animation_j7l1l"]
+[sub_resource type="Animation" id="Animation_be60h"]
 length = 2.4
 loop_mode = 1
 tracks/0/type = "value"
@@ -186,7 +175,7 @@ tracks/10/keys = {
 "values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0)]
 }
 
-[sub_resource type="Animation" id="Animation_hnapm"]
+[sub_resource type="Animation" id="Animation_44pxp"]
 length = 0.46
 loop_mode = 1
 tracks/0/type = "value"
@@ -322,7 +311,7 @@ tracks/10/keys = {
 "values": [Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.54532695, 0, 0), Vector3(1.0835121, 0, 0), Vector3(1.4903903, 0, 0), Vector3(1.6406095, 0, 0), Vector3(1.4903903, 0, 0), Vector3(1.0835121, 0, 0), Vector3(0.54532695, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0)]
 }
 
-[sub_resource type="Animation" id="Animation_14mng"]
+[sub_resource type="Animation" id="Animation_rtvxi"]
 length = 0.62
 loop_mode = 1
 tracks/0/type = "value"
@@ -458,208 +447,164 @@ tracks/10/keys = {
 "values": [Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.34505096, 0, 0), Vector3(0.6386065, 0, 0), Vector3(0.86054003, 0, 0), Vector3(0.9424778, 0, 0), Vector3(0.86054003, 0, 0), Vector3(0.6386065, 0, 0), Vector3(0.34505096, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0), Vector3(0.10471976, 0, 0)]
 }
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_feku7"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_peaam"]
 _data = {
-&"idle": SubResource("Animation_j7l1l"),
-&"run": SubResource("Animation_hnapm"),
-&"walk": SubResource("Animation_14mng")
+&"idle": SubResource("Animation_be60h"),
+&"run": SubResource("Animation_44pxp"),
+&"walk": SubResource("Animation_rtvxi")
 }
 
-[node name="Personagem" type="Node3D" unique_id=1761219998]
-script = ExtResource("1_3iyst")
+[node name="Personagem" type="Node3D" unique_id=821411468]
+script = ExtResource("1_5uq2u")
 
-[node name="Model" type="Node3D" parent="." unique_id=1213552897]
+[node name="Model" type="Node3D" parent="." unique_id=1873736513]
 
-[node name="Hips" type="MeshInstance3D" parent="Model" unique_id=1118490875]
+[node name="Hips" type="MeshInstance3D" parent="Model" unique_id=2124197411]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.82, 0)
-mesh = ExtResource("2_1o3hm")
+mesh = ExtResource("2_xikec")
 
-[node name="Torso" type="MeshInstance3D" parent="Model/Hips" unique_id=2053000206]
+[node name="Torso" type="MeshInstance3D" parent="Model/Hips" unique_id=551830682]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
-mesh = ExtResource("3_5lcfw")
+mesh = ExtResource("3_oste8")
 
-[node name="Head" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1147575804]
+[node name="Head" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1160612671]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
-mesh = ExtResource("4_g5buy")
+mesh = ExtResource("4_pu1nb")
 
-[node name="Olhos" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=546277119]
-mesh = ExtResource("5_ykhag")
+[node name="Olhos" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1135558276]
+mesh = ExtResource("5_m1crm")
 
-[node name="OlhosX" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1246114845]
+[node name="OlhosX" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=558601190]
 visible = false
-mesh = ExtResource("6_a7v1s")
+mesh = ExtResource("6_2mdk5")
 
-[node name="Fone" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=603381973]
+[node name="Fone" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1183051751]
 visible = false
-mesh = ExtResource("7_iku23")
+mesh = ExtResource("7_7bt1k")
 
-[node name="Aureola" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=199077644]
+[node name="Aureola" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1344739923]
 visible = false
-mesh = ExtResource("8_aw1ma")
+mesh = ExtResource("8_yn8vl")
 
-[node name="Chapeu1" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1784081519]
-mesh = ExtResource("9_g4b8b")
+[node name="Chapeu1" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1327525453]
+mesh = ExtResource("9_ay0hb")
 
-[node name="Chapeu2" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=239097227]
+[node name="Chapeu2" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=2014887113]
 visible = false
-mesh = ExtResource("10_rp5ic")
+mesh = ExtResource("10_gb1si")
 
-[node name="Chapeu3" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1206160917]
+[node name="Chapeu3" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1740260601]
 visible = false
-mesh = ExtResource("11_31lcx")
+mesh = ExtResource("11_lm3vc")
 
-[node name="Chapeu4" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=520563377]
+[node name="Chapeu4" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=392027042]
 visible = false
-mesh = ExtResource("12_is3wa")
+mesh = ExtResource("12_3iyst")
 
-[node name="Chapeu5" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=342645482]
+[node name="Chapeu5" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=427518266]
 visible = false
-mesh = ExtResource("13_s5p2u")
+mesh = ExtResource("13_1o3hm")
 
-[node name="Chapeu6" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1182841174]
+[node name="Chapeu6" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1531876347]
 visible = false
-mesh = ExtResource("14_4i6vg")
+mesh = ExtResource("14_5lcfw")
 
-[node name="Chapeu7" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=390903263]
+[node name="Chapeu7" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=575896396]
 visible = false
-mesh = ExtResource("15_ooml0")
+mesh = ExtResource("15_g5buy")
 
-[node name="Chapeu8" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=528456773]
+[node name="Chapeu8" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1993560001]
 visible = false
-mesh = ExtResource("16_8x6ek")
+mesh = ExtResource("16_ykhag")
 
-[node name="Chapeu9" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=985124677]
+[node name="Chapeu9" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1407333274]
 visible = false
-mesh = ExtResource("17_bie5h")
+mesh = ExtResource("17_a7v1s")
 
-[node name="Chapeu10" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=502541189]
+[node name="Chapeu10" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=359864941]
 visible = false
-mesh = ExtResource("18_pd6mj")
+mesh = ExtResource("18_iku23")
 
-[node name="Chapeu11" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=581374497]
+[node name="Chapeu11" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1543316042]
 visible = false
-mesh = ExtResource("19_etcnn")
+mesh = ExtResource("19_aw1ma")
 
-[node name="Chapeu12" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1449225721]
+[node name="Chapeu12" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=712108035]
 visible = false
-mesh = ExtResource("20_mrrld")
+mesh = ExtResource("20_g4b8b")
 
-[node name="Chapeu13" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=2076238665]
+[node name="Chapeu13" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=368693426]
 visible = false
-mesh = ExtResource("21_1aux6")
+mesh = ExtResource("21_rp5ic")
 
-[node name="Chapeu14" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=159603951]
+[node name="Chapeu14" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=443567700]
 visible = false
-mesh = ExtResource("22_2h036")
+mesh = ExtResource("22_31lcx")
 
-[node name="Chapeu15" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=261358822]
+[node name="Chapeu15" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=938679518]
 visible = false
-mesh = ExtResource("23_qtegd")
+mesh = ExtResource("23_is3wa")
 
-[node name="Chapeu16" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=792752732]
+[node name="Chapeu16" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=954754808]
 visible = false
-mesh = ExtResource("24_n7ea7")
+mesh = ExtResource("24_s5p2u")
 
-[node name="Chapeu17" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1426909381]
+[node name="Chapeu17" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=1320737770]
 visible = false
-mesh = ExtResource("25_g1jee")
+mesh = ExtResource("25_4i6vg")
 
-[node name="Chapeu18" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=438355883]
+[node name="Chapeu18" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=813918618]
 visible = false
-mesh = ExtResource("26_mdv1p")
+mesh = ExtResource("26_ooml0")
 
-[node name="Chapeu19" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=37195323]
+[node name="Chapeu19" type="MeshInstance3D" parent="Model/Hips/Torso/Head" unique_id=767186896]
 visible = false
-mesh = ExtResource("27_uebol")
+mesh = ExtResource("27_8x6ek")
 
-[node name="AsaL" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1011002013]
+[node name="AsaL" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=223911105]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.38, -0.24)
 visible = false
-mesh = ExtResource("28_be60h")
+mesh = ExtResource("28_bie5h")
 
-[node name="AsaR" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=2082478519]
+[node name="AsaR" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1427578010]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.38, -0.24)
 visible = false
-mesh = ExtResource("29_44pxp")
+mesh = ExtResource("29_pd6mj")
 
-[node name="Roupa1" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1904190700]
-mesh = ExtResource("30_rtvxi")
+[node name="Costas" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=423169658]
+mesh = ExtResource("30_etcnn")
 
-[node name="Roupa2" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=677871118]
-visible = false
-mesh = ExtResource("31_peaam")
-
-[node name="Roupa3" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=960634055]
-visible = false
-mesh = ExtResource("32_w1csv")
-
-[node name="Roupa4" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=235781443]
-visible = false
-mesh = ExtResource("33_5e2nj")
-
-[node name="Roupa5" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1643590163]
-visible = false
-mesh = ExtResource("34_7780s")
-
-[node name="Roupa6" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=398360433]
-visible = false
-mesh = ExtResource("35_dxicv")
-
-[node name="Roupa7" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1481871639]
-visible = false
-mesh = ExtResource("36_kot3m")
-
-[node name="Roupa8" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1658475518]
-visible = false
-mesh = ExtResource("37_mymnw")
-
-[node name="Roupa9" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1148546491]
-visible = false
-mesh = ExtResource("38_lw3jd")
-
-[node name="Roupa10" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1724732078]
-visible = false
-mesh = ExtResource("39_2rgsn")
-
-[node name="Roupa11" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=616215479]
-visible = false
-mesh = ExtResource("40_p8u4f")
-
-[node name="Roupa12" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=776797852]
-visible = false
-mesh = ExtResource("41_642cq")
-
-[node name="ArmL" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=797062850]
+[node name="ArmL" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1810372157]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.33, 0.44, 0)
-mesh = ExtResource("42_6s1qq")
+mesh = ExtResource("31_mrrld")
 
-[node name="ForearmL" type="MeshInstance3D" parent="Model/Hips/Torso/ArmL" unique_id=559668790]
+[node name="ForearmL" type="MeshInstance3D" parent="Model/Hips/Torso/ArmL" unique_id=1562991933]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.29, 0)
-mesh = ExtResource("43_rsyrm")
+mesh = ExtResource("32_1aux6")
 
-[node name="ArmR" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=622714637]
+[node name="ArmR" type="MeshInstance3D" parent="Model/Hips/Torso" unique_id=1048819667]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.33, 0.44, 0)
-mesh = ExtResource("44_jbj7h")
+mesh = ExtResource("33_2h036")
 
-[node name="ForearmR" type="MeshInstance3D" parent="Model/Hips/Torso/ArmR" unique_id=968381687]
+[node name="ForearmR" type="MeshInstance3D" parent="Model/Hips/Torso/ArmR" unique_id=1925922742]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.29, 0)
-mesh = ExtResource("45_0ksv4")
+mesh = ExtResource("34_qtegd")
 
-[node name="LegL" type="MeshInstance3D" parent="Model/Hips" unique_id=1521597487]
+[node name="LegL" type="MeshInstance3D" parent="Model/Hips" unique_id=1983714401]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, -0.02, 0)
-mesh = ExtResource("46_f251p")
+mesh = ExtResource("35_n7ea7")
 
-[node name="ShinL" type="MeshInstance3D" parent="Model/Hips/LegL" unique_id=895991933]
+[node name="ShinL" type="MeshInstance3D" parent="Model/Hips/LegL" unique_id=169401864]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
-mesh = ExtResource("47_vmati")
+mesh = ExtResource("36_g1jee")
 
-[node name="LegR" type="MeshInstance3D" parent="Model/Hips" unique_id=1782228054]
+[node name="LegR" type="MeshInstance3D" parent="Model/Hips" unique_id=636859657]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, -0.02, 0)
-mesh = ExtResource("48_0d0n0")
+mesh = ExtResource("37_mdv1p")
 
-[node name="ShinR" type="MeshInstance3D" parent="Model/Hips/LegR" unique_id=285027278]
+[node name="ShinR" type="MeshInstance3D" parent="Model/Hips/LegR" unique_id=744336229]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
-mesh = ExtResource("49_haig3")
+mesh = ExtResource("38_uebol")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=58516473]
-libraries/ = SubResource("AnimationLibrary_feku7")
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=612327014]
+libraries/ = SubResource("AnimationLibrary_peaam")

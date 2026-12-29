@@ -86,30 +86,7 @@ func _initialize() -> void:
 		func(): _juba(); _bicho(Color("f0b040"), Color("fff0d0"), 0.13, 0.13); _olhos_bicho(0.11, 0.34, 0.245); _orelhas(Vector3(0.23, 0.5, 0.05), Vector3(0.08, 0.08, 0.05), Color("f0b040"), Color("a85a20")); _ball(Vector3(0, 0.25, 0.375), Vector3(0.05, 0.035, 0.03), Color("4a2418")), # leão
 	]
 	for i in hats.size(): _joint(head, "Chapeu%d" % (i + 1), Vector3.ZERO, hats[i]).visible = i == 0
-	var W := Color("eef1f6")
-	var clothes := [
-		func(): # mochila de operário
-			_box(Vector3(0, 0.3, -0.29), Vector3(0.38, 0.46, 0.2), GREY); _box(Vector3(0, 0.55, -0.29), Vector3(0.3, 0.08, 0.16), DARK); _box(Vector3(0, 0.3, -0.4), Vector3(0.2, 0.06, 0.03), CYAN, true); _box(Vector3(0, 0.6, -0.29), Vector3(0.16, 0.03, 0.06), CYAN, true),
-		func(): # jaleco
-			_cap(Vector3(0, 0.26, -0.015), 0.272, 0.64, W)
-			for s in [-1, 1]: _box(Vector3(s * 0.15, -0.16, 0.0), Vector3(0.27, 0.36, 0.46), W); _box(Vector3(0, 0.3, 0.262), Vector3(0.05, 0.5, 0.03), SUIT); _box(Vector3(0.14, 0.38, 0.25), Vector3(0.09, 0.1, 0.05), Color("c8d4e6")),
-		func(): # terno
-			_cap(Vector3(0, 0.26, -0.01), 0.268, 0.63, Color("23263a")); _box(Vector3(0, 0.36, 0.25), Vector3(0.15, 0.3, 0.05), W); _box(Vector3(0, 0.33, 0.28), Vector3(0.055, 0.28, 0.02), SUIT); _box(Vector3(0, 0.49, 0.275), Vector3(0.09, 0.05, 0.03), SUIT),
-		func(): # colete refletivo
-			_cap(Vector3(0, 0.27, 0), 0.267, 0.56, Color("c8f22a"))
-			for y in [0.16, 0.34]: _disc(Vector3(0, y, 0), 0.274, 0.05, Color("e9eef2")),
-		func(): # capa de herói
-			_box(Vector3(0, 0.02, -0.33), Vector3(0.62, 1.05, 0.04), Color("d3202e"), false, Vector3(9, 0, 0)); _box(Vector3(0, 0.53, -0.2), Vector3(0.46, 0.08, 0.18), Color("d3202e")); _box(Vector3(0, 0.36, 0.25), Vector3(0.2, 0.2, 0.05), Color("ffd23a"), false, Vector3(0, 0, 45)),
-		func(): # mergulhador: cilindros
-			for s in [-1, 1]: _cap(Vector3(s * 0.12, 0.27, -0.32), 0.105, 0.6, Color("f0b41e")); _disc(Vector3(s * 0.12, 0.6, -0.32), 0.04, 0.1, GREY); _box(Vector3(0, 0.3, -0.25), Vector3(0.42, 0.08, 0.12), DARK),
-		func(): _malha_roupa(Color("f6f4ee"), Color("2c2624"), 9, 0.1), # vaquinha
-		func(): _abelha(), # abelha
-		func(): _malha_roupa(Color("f0ac3a"), Color("5a2f14"), 22, 0.042), # onça
-		func(): _jato(), # mochila a jato
-		func(): _poncho(), # poncho
-		func(): _casco(), # tartaruga
-	]
-	for i in clothes.size(): _joint(torso, "Roupa%d" % (i + 1), Vector3.ZERO, clothes[i]).visible = i == 0
+	_joint(torso, "Costas", Vector3.ZERO, func(): _mochila())
 	for s in [1, -1]:
 		var n := "L" if s > 0 else "R"
 		var arm := _joint(torso, "Arm" + n, Vector3(s * 0.33, 0.44, 0), func():
@@ -125,6 +102,8 @@ func _initialize() -> void:
 			_box(Vector3(0, -0.02, 0.09), Vector3(0.14, 0.14, 0.07), GREY)
 			_cap(Vector3(0, -0.27, 0), 0.115, 0.28, DARK)
 			_box(Vector3(0, -0.36, 0.06), Vector3(0.22, 0.12, 0.36), DARK))
+
+	_guardar_roupas()
 
 	var ap := AnimationPlayer.new(); ap.name = "AnimationPlayer"; root_n.add_child(ap)
 	var lib := AnimationLibrary.new()
@@ -278,19 +257,134 @@ func _crista() -> void:
 	for i in 4: _ball(Vector3(0, 0.56 + [0.0, 0.05, 0.04, -0.02][i], 0.12 - i * 0.09), Vector3(0.035, 0.085, 0.06), Color("e8303a"))
 func _juba() -> void:
 	for i in 14: var a := i * TAU / 14; _ball(Vector3(cos(a) * 0.29, 0.27 + sin(a) * 0.3, -0.02), Vector3(0.12, 0.12, 0.12), Color("a85a20") if i % 2 else Color("c06a26"))
+
+# ================= roupas completas =================
+# Cada roupa troca o corpo todo: quadril, tronco, braço, antebraço + mão, coxa, canela + pé, e o que vai nas costas.
+const W := Color("eef1f6")
+
+func _guardar_roupas() -> void:
+	var r := [
+		[_quadril.bind(SUIT_D, DARK, HELMET, true), _t_macacao, _b_macacao, _antebraco.bind(SUIT_D, DARK), _coxa.bind(SUIT), _canela.bind(SUIT_D, DARK, true), Callable()],
+		[_quadril.bind(SUIT_D, DARK, HELMET, true), _t_macacao, _b_macacao, _antebraco.bind(SUIT_D, DARK), _coxa.bind(SUIT), _canela.bind(SUIT_D, DARK, true), _mochila],
+		[_q_jaleco, _t_jaleco, _braco.bind(W), _antebraco.bind(W, Color("8fd0f0")), _coxa.bind(Color("46506e")), _sapato.bind(Color("46506e"), Color("f6f7fa")), Callable()],
+		[_quadril.bind(Color("23263a"), Color("0f1018"), Color("d9b24a"), false), _t_terno, _braco.bind(Color("23263a")), _a_terno, _coxa.bind(Color("23263a")), _sapato.bind(Color("23263a"), Color("0d0d12")), Callable()],
+		[_quadril.bind(Color("3f5f96"), Color("6a4326"), Color("d9b24a"), false), _t_colete, _b_curta, _antebraco.bind(SKIN, Color("f08a24")), _coxa.bind(Color("3f5f96")), _canela.bind(Color("35507f"), Color("7a4a2a"), false), Callable()],
+		[_quadril.bind(Color("d3202e"), Color("ffd23a"), Color("ffd23a"), false), _t_heroi, _braco.bind(SUIT), _a_heroi, _coxa.bind(SUIT), _c_heroi, _capa],
+		[_quadril.bind(Color("1d222e"), Color("f0b41e"), GREY, false), _t_mergulho, _b_mergulho, _antebraco.bind(Color("1d222e"), Color("3a4152")), _p_mergulho, _c_mergulho, _cilindros],
+		[_q_vaca, _t_vaca, _b_bicho.bind(Color("f6f4ee"), Color("2c2624"), 5, 0.045), _a_bicho.bind(Color("f6f4ee"), Color("2c2624"), Color("4a3a34"), 3, 0.04), _p_bicho.bind(Color("f6f4ee"), Color("2c2624"), 5, 0.06), _c_bicho.bind(Color("f6f4ee"), Color("2c2624"), Color("4a3a34"), 3, 0.05), Callable()],
+		[_q_abelha, _t_abelha, _b_abelha, _antebraco.bind(Color("22222a"), Color("ffcf2a")), _p_abelha, _sapato.bind(Color("22222a"), Color("ffcf2a")), _asas_abelha],
+		[_q_onca, _t_onca, _b_bicho.bind(Color("f0ac3a"), Color("5a2f14"), 9, 0.024), _a_bicho.bind(Color("f0ac3a"), Color("5a2f14"), Color("fff0d0"), 7, 0.021), _p_bicho.bind(Color("f0ac3a"), Color("5a2f14"), 10, 0.028), _c_bicho.bind(Color("f0ac3a"), Color("5a2f14"), Color("fff0d0"), 7, 0.024), Callable()],
+		[_quadril.bind(Color("c4cad8"), Color("3a3d4c"), Color("ff9a2a"), false), _t_piloto, _b_piloto, _antebraco.bind(Color("d8dce8"), Color("2a2d3a")), _p_piloto, _canela.bind(Color("c4cad8"), Color("f4f6fa"), true), _jato],
+		[_quadril.bind(Color("d8c49a"), Color("7a4a2a"), Color("d9b24a"), false), _poncho, _braco.bind(Color("f6efe0")), _antebraco.bind(Color("f6efe0"), SKIN), _coxa.bind(Color("d8c49a")), _canela.bind(Color("cdb787"), Color("8a5228"), false), Callable()],
+		[_q_tartaruga, _t_tartaruga, _b_bicho.bind(Color("7cc04e"), Color("4f9434"), 5, 0.03), _a_bicho.bind(Color("7cc04e"), Color("4f9434"), Color("a6d86e"), 3, 0.026), _p_bicho.bind(Color("7cc04e"), Color("4f9434"), 6, 0.036), _c_bicho.bind(Color("7cc04e"), Color("4f9434"), Color("a6d86e"), 3, 0.03), _casco],
+	]
+	for i in r.size():
+		var lib := MeshLibrary.new()
+		for k in 7:
+			if not (r[i][k] as Callable).is_valid(): continue
+			parts = {}; r[i][k].call(); var m := ArrayMesh.new()
+			for g in parts: parts[g].commit(m); m.surface_set_material(m.get_surface_count() - 1, load("res://materials/glow.tres") if g else mat)
+			lib.create_item(k); lib.set_item_mesh(k, m)
+		ResourceSaver.save(lib, "res://meshes/roupa_%d.res" % i, ResourceSaver.FLAG_COMPRESS)
+
+func _cone(p: Vector3, r1: float, r2: float, h: float, c: Color) -> void:
+	var m := CylinderMesh.new(); m.top_radius = r1; m.bottom_radius = r2; m.height = h; m.radial_segments = 20; m.rings = 0; _add(m, Transform3D(Basis(), p), c)
+func _mancha(p: Vector3, t: Vector3, c: Color) -> void: # leve: poucas faces
+	var m := SphereMesh.new(); m.radius = 1; m.height = 2; m.radial_segments = 8; m.rings = 4; _add(m, Transform3D(Basis.from_scale(t), p), c)
+## Manchas em volta de um braço, perna ou barriga.
+func _pintar(y0: float, y1: float, raio: float, n: int, r: float, c: Color) -> void:
+	for i in n: var a := i * 2.4 + y0 * 9.0; _mancha(Vector3(cos(a) * (raio - r * 0.25), lerpf(y0, y1, fmod(i * 0.43 + 0.1, 1.0)), sin(a) * (raio - r * 0.25)), Vector3(r, r * 0.9, r) * (0.8 + fmod(i * 0.37, 0.5)), c)
+func _lenco() -> void: _disc(Vector3(0, 0.555, 0), 0.165, 0.075, SUIT); _box(Vector3(0, 0.47, 0.24), Vector3(0.13, 0.13, 0.04), SUIT_D, false, Vector3(-12, 0, 45)) # lenço na cor do jogador
+
+# peças comuns
+func _quadril(c: Color, cinto: Color, fivela: Color, bolsa: bool) -> void:
+	_cap(Vector3(0, 0.02, 0), 0.2, 0.44, c, Vector3(0, 0, 90)); _box(Vector3(0, 0.12, 0), Vector3(0.5, 0.09, 0.36), cinto); _box(Vector3(0, 0.12, 0.18), Vector3(0.12, 0.1, 0.05), fivela)
+	if bolsa: _box(Vector3(0.24, 0.02, 0.05), Vector3(0.1, 0.2, 0.18), GREY)
+func _tronco(c: Color, ombro: Color) -> void: _cap(Vector3(0, 0.27, 0), 0.25, 0.62, c); _cap(Vector3(0, 0.43, 0), 0.15, 0.62, ombro, Vector3(0, 0, 90))
+func _braco(c: Color) -> void: _cap(Vector3(0, -0.13, 0), 0.098, 0.4, c)
+func _antebraco(c: Color, luva: Color) -> void: _cap(Vector3(0, -0.11, 0), 0.082, 0.34, c); _ball(Vector3(0, -0.29, 0.01), Vector3(0.095, 0.11, 0.1), luva)
+func _coxa(c: Color) -> void: _cap(Vector3(0, -0.17, 0), 0.125, 0.5, c)
+func _canela(c: Color, bota: Color, joelho: bool) -> void:
+	_cap(Vector3(0, -0.12, 0), 0.105, 0.4, c); _cap(Vector3(0, -0.27, 0), 0.115, 0.28, bota); _box(Vector3(0, -0.36, 0.06), Vector3(0.22, 0.12, 0.36), bota)
+	if joelho: _box(Vector3(0, -0.02, 0.09), Vector3(0.14, 0.14, 0.07), GREY)
+func _sapato(c: Color, s: Color) -> void: _cap(Vector3(0, -0.14, 0), 0.108, 0.46, c); _ball(Vector3(0, -0.37, 0.08), Vector3(0.11, 0.075, 0.19), s); _box(Vector3(0, -0.405, 0.06), Vector3(0.2, 0.03, 0.34), s.darkened(0.3))
+# bichos
+func _b_bicho(c: Color, m: Color, n: int, r: float) -> void: _braco(c); _pintar(-0.28, 0.02, 0.098, n, r, m)
+func _a_bicho(c: Color, m: Color, pata: Color, n: int, r: float) -> void: _antebraco(c, pata); _pintar(-0.2, 0.0, 0.082, n, r, m)
+func _p_bicho(c: Color, m: Color, n: int, r: float) -> void: _coxa(c); _pintar(-0.36, 0.0, 0.125, n, r, m)
+func _c_bicho(c: Color, m: Color, pata: Color, n: int, r: float) -> void: _cap(Vector3(0, -0.13, 0), 0.108, 0.44, c); _pintar(-0.27, 0.0, 0.108, n, r, m); _ball(Vector3(0, -0.36, 0.05), Vector3(0.125, 0.085, 0.18), pata)
+func _rabo(c: Color, ponta: Color) -> void: _cap(Vector3(0, 0.02, -0.27), 0.03, 0.3, c, Vector3(50, 0, 0)); _cap(Vector3(0, -0.17, -0.41), 0.026, 0.28, c, Vector3(12, 0, 0)); _ball(Vector3(0, -0.32, -0.44), Vector3(0.05, 0.075, 0.05), ponta)
+# macacão / operário
+func _t_macacao() -> void: _tronco(SUIT, SUIT); _box(Vector3(0, 0.3, 0.215), Vector3(0.3, 0.05, 0.08), Color("e8ecef")); _box(Vector3(-0.09, 0.42, 0.21), Vector3(0.1, 0.07, 0.07), CYAN, true)
+func _b_macacao() -> void: _braco(SUIT); _disc(Vector3(0, -0.16, 0), 0.103, 0.05, Color("e8ecef"))
+func _mochila() -> void: _box(Vector3(0, 0.3, -0.29), Vector3(0.38, 0.46, 0.2), GREY); _box(Vector3(0, 0.55, -0.29), Vector3(0.3, 0.08, 0.16), DARK); _box(Vector3(0, 0.3, -0.4), Vector3(0.2, 0.06, 0.03), CYAN, true); _box(Vector3(0, 0.6, -0.29), Vector3(0.16, 0.03, 0.06), CYAN, true)
+# jaleco
+func _q_jaleco() -> void: _cap(Vector3(0, 0.02, 0), 0.19, 0.42, Color("46506e"), Vector3(0, 0, 90)); _cone(Vector3(0, 0.0, -0.015), 0.265, 0.33, 0.34, W); _box(Vector3(0, -0.02, 0.29), Vector3(0.03, 0.3, 0.05), Color("c3cad6"))
+func _t_jaleco() -> void:
+	_tronco(W, W); _box(Vector3(0, 0.36, 0.215), Vector3(0.15, 0.32, 0.09), SUIT)
+	for s in [-1, 1]: _box(Vector3(s * 0.1, 0.4, 0.235), Vector3(0.07, 0.3, 0.05), Color("dde2ea"), false, Vector3(0, 0, s * 14))
+	_box(Vector3(0.15, 0.24, 0.225), Vector3(0.11, 0.1, 0.05), Color("dde2ea")); _box(Vector3(0.13, 0.31, 0.245), Vector3(0.02, 0.09, 0.02), SUIT_D); for y in [0.1, 0.18]: _ball(Vector3(-0.03, y, 0.25), Vector3(0.018, 0.018, 0.012), GREY)
+# terno
+func _t_terno() -> void:
+	var c := Color("23263a"); _tronco(c, c); _box(Vector3(0, 0.36, 0.215), Vector3(0.16, 0.32, 0.08), W); _box(Vector3(0, 0.33, 0.262), Vector3(0.055, 0.28, 0.02), SUIT); _box(Vector3(0, 0.49, 0.255), Vector3(0.09, 0.05, 0.03), SUIT)
+	for s in [-1, 1]: _box(Vector3(s * 0.105, 0.38, 0.235), Vector3(0.07, 0.32, 0.05), Color("32364f"), false, Vector3(0, 0, s * 15))
+	_box(Vector3(0.17, 0.36, 0.215), Vector3(0.08, 0.04, 0.04), SUIT); _ball(Vector3(0, 0.13, 0.25), Vector3(0.02, 0.02, 0.012), Color("d9b24a"))
+func _a_terno() -> void: _cap(Vector3(0, -0.1, 0), 0.085, 0.3, Color("23263a")); _disc(Vector3(0, -0.215, 0), 0.08, 0.045, W); _ball(Vector3(0, -0.29, 0.01), Vector3(0.085, 0.1, 0.09), SKIN)
+# colete
+func _t_colete() -> void:
+	_tronco(SUIT, SUIT); _cap(Vector3(0, 0.26, 0), 0.268, 0.56, Color("c8f22a")); for y in [0.16, 0.34]: _disc(Vector3(0, y, 0), 0.274, 0.05, Color("e9eef2"))
+	_box(Vector3(0, 0.26, 0.262), Vector3(0.025, 0.44, 0.03), DARK); _box(Vector3(0, 0.47, 0.235), Vector3(0.16, 0.1, 0.05), SUIT)
+func _b_curta() -> void: _cap(Vector3(0, -0.15, 0), 0.085, 0.36, SKIN); _cap(Vector3(0, -0.06, 0), 0.108, 0.26, SUIT); _disc(Vector3(0, -0.17, 0), 0.106, 0.03, SUIT_D)
+# herói
+func _t_heroi() -> void: _tronco(SUIT, SUIT); _box(Vector3(0, 0.36, 0.235), Vector3(0.2, 0.2, 0.06), Color("ffd23a"), false, Vector3(0, 0, 45)); _box(Vector3(0, 0.36, 0.265), Vector3(0.1, 0.1, 0.03), Color("d3202e"), false, Vector3(0, 0, 45)); _disc(Vector3(0, 0.55, 0), 0.17, 0.06, Color("d3202e"))
+func _a_heroi() -> void: _antebraco(SUIT, Color("d3202e")); _cone(Vector3(0, -0.16, 0), 0.115, 0.088, 0.16, Color("d3202e"))
+func _c_heroi() -> void: _canela(SUIT, Color("d3202e"), false); _cone(Vector3(0, -0.13, 0), 0.14, 0.115, 0.1, Color("ffd23a"))
+func _capa() -> void: _box(Vector3(0, 0.02, -0.33), Vector3(0.62, 1.05, 0.04), Color("d3202e"), false, Vector3(9, 0, 0)); _box(Vector3(0, 0.53, -0.2), Vector3(0.46, 0.08, 0.18), Color("d3202e"))
+# mergulhador
+func _t_mergulho() -> void:
+	var c := Color("1d222e"); _tronco(c, c); for s in [-1, 1]: _cap(Vector3(s * 0.2, 0.25, 0.02), 0.07, 0.5, SUIT); _box(Vector3(s * 0.13, 0.36, 0.2), Vector3(0.05, 0.4, 0.08), Color("f0b41e"))
+	_box(Vector3(0, 0.27, 0.235), Vector3(0.3, 0.05, 0.05), Color("f0b41e")); _disc(Vector3(0, 0.55, 0), 0.15, 0.07, SUIT); _box(Vector3(0.1, 0.17, 0.25), Vector3(0.09, 0.09, 0.05), Color("3cc4ff"), true)
+func _b_mergulho() -> void: _braco(Color("1d222e")); _disc(Vector3(0, -0.16, 0), 0.104, 0.09, SUIT)
+func _p_mergulho() -> void: _coxa(Color("1d222e")); _disc(Vector3(0, -0.2, 0), 0.131, 0.09, SUIT)
+func _c_mergulho() -> void: _cap(Vector3(0, -0.14, 0), 0.105, 0.46, Color("1d222e")); _ball(Vector3(0, -0.36, 0.03), Vector3(0.11, 0.075, 0.14), Color("f0b41e")); _box(Vector3(0, -0.39, 0.24), Vector3(0.27, 0.035, 0.42), Color("f0b41e")); for x in [-0.08, 0.0, 0.08]: _box(Vector3(x, -0.365, 0.26), Vector3(0.02, 0.02, 0.36), Color("c98c10"))
+func _cilindros() -> void:
+	for s in [-1, 1]: _cap(Vector3(s * 0.12, 0.27, -0.34), 0.105, 0.6, Color("f0b41e")); _disc(Vector3(s * 0.12, 0.6, -0.34), 0.04, 0.1, GREY)
+	_box(Vector3(0, 0.3, -0.25), Vector3(0.42, 0.08, 0.12), DARK)
+# vaquinha
+func _q_vaca() -> void:
+	var c := Color("f6f4ee"); _cap(Vector3(0, 0.03, 0), 0.215, 0.48, c, Vector3(0, 0, 90)); _ball(Vector3(0.14, 0.05, 0.13), Vector3(0.09, 0.08, 0.08), Color("2c2624")); _ball(Vector3(-0.17, 0.02, -0.12), Vector3(0.09, 0.1, 0.09), Color("2c2624")); _rabo(c, Color("2c2624"))
+	_ball(Vector3(0, 0.02, 0.2), Vector3(0.12, 0.09, 0.07), Color("ffb0b8")); for x in [-0.05, 0.05]: _cap(Vector3(x, -0.01, 0.27), 0.018, 0.07, Color("ff8f9c"), Vector3(80, 0, 0))
+func _t_vaca() -> void: _tronco(Color("f6f4ee"), Color("f6f4ee")); _malha_roupa(Color("f6f4ee"), Color("2c2624"), 9, 0.1); _lenco(); _ball(Vector3(0, 0.4, 0.29), Vector3(0.05, 0.055, 0.04), Color("ffcf3a"))
+# abelha
+func _q_abelha() -> void: _cap(Vector3(0, 0.02, 0), 0.215, 0.46, Color("ffcf2a"), Vector3(0, 0, 90)); _disc(Vector3(0, 0.1, 0), 0.262, 0.07, Color("22222a")); _cone(Vector3(0, 0.0, 0), 0.24, 0.21, 0.06, Color("22222a")); var m := CylinderMesh.new(); m.top_radius = 0.0; m.bottom_radius = 0.06; m.height = 0.24; m.radial_segments = 12; m.rings = 0; _add(m, Transform3D(Basis.from_euler(Vector3(-1.9, 0, 0)), Vector3(0, -0.02, -0.29)), Color("22222a"))
+func _t_abelha() -> void: _tronco(Color("ffcf2a"), Color("ffcf2a")); _abelha(); _lenco()
+func _b_abelha() -> void: _braco(Color("ffcf2a")); for y in [-0.08, -0.22]: _disc(Vector3(0, y, 0), 0.103, 0.06, Color("22222a"))
+func _p_abelha() -> void: _coxa(Color("ffcf2a")); for y in [-0.1, -0.27]: _disc(Vector3(0, y, 0), 0.131, 0.08, Color("22222a"))
+# onça
+func _q_onca() -> void: _cap(Vector3(0, 0.03, 0), 0.215, 0.48, Color("f0ac3a"), Vector3(0, 0, 90)); _ball(Vector3(0, 0.03, 0.09), Vector3(0.14, 0.15, 0.14), Color("fff0d0")); _pintar(-0.06, 0.14, 0.23, 11, 0.032, Color("5a2f14")); _rabo(Color("f0ac3a"), Color("5a2f14"))
+func _t_onca() -> void: _tronco(Color("f0ac3a"), Color("f0ac3a")); _malha_roupa(Color("f0ac3a"), Color("5a2f14"), 26, 0.04); _ball(Vector3(0, 0.22, 0.1), Vector3(0.17, 0.22, 0.19), Color("fff0d0")); _lenco()
+# piloto da mochila a jato
+func _t_piloto() -> void: _tronco(Color("d8dce8"), SUIT); _box(Vector3(0, 0.24, 0.225), Vector3(0.22, 0.2, 0.07), Color("3a3d4c")); for i in 3: _box(Vector3(-0.06 + i * 0.06, 0.27, 0.265), Vector3(0.035, 0.035, 0.02), [Color("ff4a5a"), Color("ffcf3a"), Color("40ff7a")][i], true)
+func _b_piloto() -> void: _braco(Color("d8dce8")); _disc(Vector3(0, -0.12, 0), 0.105, 0.12, SUIT)
+func _p_piloto() -> void: _coxa(Color("d8dce8")); _box(Vector3(0, -0.18, 0.1), Vector3(0.12, 0.2, 0.06), SUIT)
+# tartaruga
+func _q_tartaruga() -> void: _cap(Vector3(0, 0.02, 0), 0.21, 0.46, Color("7cc04e"), Vector3(0, 0, 90)); _disc(Vector3(0, 0.12, 0), 0.26, 0.06, Color("c9ad62")); _cap(Vector3(0, -0.06, -0.24), 0.05, 0.2, Color("7cc04e"), Vector3(60, 0, 0))
+func _t_tartaruga() -> void: _tronco(Color("7cc04e"), Color("7cc04e")); _cap(Vector3(0, 0.25, 0.03), 0.245, 0.56, Color("e8d08a")); for y in [0.12, 0.25, 0.38]: _box(Vector3(0, y, 0.268), Vector3(0.26, 0.014, 0.02), Color("c9ad62")); _disc(Vector3(0, 0.555, 0), 0.165, 0.075, SUIT)
+
 func _malha_roupa(c: Color, m: Color, n: int, r: float) -> void: # pele com manchas
 	_cap(Vector3(0, 0.27, 0), 0.268, 0.63, c)
-	for i in n: var a := i * 2.4; var y := 0.04 + fmod(i * 0.43, 1.0) * 0.44; _ball(Vector3(cos(a) * 0.255, y, sin(a) * 0.255), Vector3(r, r * 0.85, r) * (0.8 + fmod(i * 0.37, 0.5)), m)
+	for i in n: var a := i * 2.4; var y := 0.04 + fmod(i * 0.43, 1.0) * 0.44; _mancha(Vector3(cos(a) * 0.255, y, sin(a) * 0.255), Vector3(r, r * 0.85, r) * (0.8 + fmod(i * 0.37, 0.5)), m)
 func _abelha() -> void:
 	_cap(Vector3(0, 0.27, 0), 0.268, 0.63, Color("ffcf2a"))
 	for y in [0.1, 0.25, 0.4]: _disc(Vector3(0, y, 0), 0.276, 0.07, Color("22222a"))
+func _asas_abelha() -> void:
 	for s in [-1, 1]: _elip(Vector3(s * 0.25, 0.48, -0.32), Vector3(0.24, 0.12, 0.02), Basis.from_euler(Vector3(0, s * 0.4, s * 0.5)), Color("d8f0ff")); _elip(Vector3(s * 0.2, 0.3, -0.31), Vector3(0.17, 0.09, 0.02), Basis.from_euler(Vector3(0, s * 0.4, -s * 0.3)), Color("d8f0ff"))
 func _jato() -> void:
 	for s in [-1, 1]: _cap(Vector3(s * 0.14, 0.32, -0.33), 0.12, 0.56, Color("d8dce8")); _ball(Vector3(s * 0.14, 0.6, -0.33), Vector3(0.1, 0.13, 0.1), Color("e0323f")); _disc(Vector3(s * 0.14, 0.03, -0.33), 0.09, 0.1, Color("3a3d4c")); _ball(Vector3(s * 0.14, -0.05, -0.33), Vector3(0.06, 0.1, 0.06), Color("ff9a2a")); _box(Vector3(s * 0.17, 0.33, 0.2), Vector3(0.05, 0.42, 0.1), Color("3a3d4c"))
 	_box(Vector3(0, 0.3, 0.25), Vector3(0.12, 0.1, 0.04), Color("ffcf3a"))
 func _poncho() -> void:
 	for i in 6: _disc(Vector3(0, 0.5 - i * 0.075, 0), 0.24 + i * 0.045, 0.078, [Color("d8363a"), Color("ffb42a"), Color("2f9a6a"), Color("f6efe0"), Color("2f6fd0"), Color("d8363a")][i])
+	_disc(Vector3(0, 0.555, 0), 0.17, 0.07, SUIT); _disc(Vector3(0, 0.275, 0), 0.4, 0.045, SUIT)
 func _casco() -> void:
 	_ball(Vector3(0, 0.27, -0.27), Vector3(0.36, 0.42, 0.2), Color("3f8a3a")); _elip(Vector3(0, 0.27, -0.24), Vector3(0.4, 0.46, 0.09), Basis(), Color("e8d08a"))
 	for q in [[0, 0.27], [0.17, 0.42], [-0.17, 0.42], [0.17, 0.12], [-0.17, 0.12], [0, 0.54], [0, 0.0]]: _ball(Vector3(q[0], q[1], -0.43 + absf(q[0]) * 0.32 + absf(q[1] - 0.27) * 0.25), Vector3(0.085, 0.085, 0.05), Color("2a6428"))
-	_cap(Vector3(0, 0.26, 0.02), 0.262, 0.6, Color("e8d08a"))
