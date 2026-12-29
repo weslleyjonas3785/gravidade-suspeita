@@ -120,24 +120,30 @@ func _armario() -> void:
 	v.add_child(T.rotulo("Nome")); var n := LineEdit.new(); n.text = d.nome; n.max_length = 14; v.add_child(n); n.text_changed.connect(func(t): d.nome = t; Rede.atualizar_meus_dados())
 	v.add_child(T.rotulo("Cor")); var g := GridContainer.new(); g.columns = 6; v.add_child(g); var bs := []; var rot := []
 	for i in Config.CORES.size():
-		var b := Button.new(); b.custom_minimum_size = Vector2(72, 52); b.tooltip_text = Config.NOMES_CORES[i]; g.add_child(b); bs.append(b); b.pressed.connect(func(): d.cor = i; Som.tocar("clique"); Rede.atualizar_meus_dados())
+		var b := Button.new(); b.custom_minimum_size = Vector2(72, 52); g.add_child(b); bs.append(b); b.pressed.connect(func(): d.cor = i; Som.tocar("clique"); Rede.atualizar_meus_dados())
 	for x in [["chapeu", "Cabeça", Config.CHAPEUS], ["roupa", "Peitoral", Config.ROUPAS], ["pernas", "Pernas", Config.PERNAS]]:
-		var l := T.linha(); v.add_child(l); var nm := T.rotulo(x[1]); nm.custom_minimum_size.x = 150; l.add_child(nm); var q := T.rotulo(x[2][d[x[0]]], 20, T.AMARELO, true); q.custom_minimum_size.x = 180; rot.append([q, x])
+		var l := T.linha(); v.add_child(l); var nm := T.rotulo(x[1]); nm.custom_minimum_size.x = 150; l.add_child(nm); var q := OptionButton.new(); q.custom_minimum_size = Vector2(200, 0); q.fit_to_longest_item = false; q.clip_text = true; q.get_popup().add_theme_stylebox_override("panel", T.caixa(Color(0.03, 0.06, 0.13, 0.98), T.LINHA, 2, 8, 8)); q.get_popup().add_theme_font_size_override("font_size", 16); q.get_popup().add_theme_color_override("font_disabled_color", Color(1, 0.45, 0.45, 0.6)); q.alignment = HORIZONTAL_ALIGNMENT_CENTER; q.add_theme_color_override("font_color", T.AMARELO); rot.append([q, x])
+		for k in x[2].size(): q.add_item(x[2][k], k)
+		q.get_popup().max_size = Vector2i(700, 520); q.item_selected.connect(func(k: int): d[x[0]] = k; Som.tocar("clique"); Rede.atualizar_meus_dados())
 		var muda := func(s: int): # pula o que outra pessoa já está usando
 			var k: int = d[x[0]]
 			for i in x[2].size():
 				k = posmod(k + s, x[2].size())
 				if not Rede.usado(x[0], k, Rede.meu_id()): break
-			d[x[0]] = k; q.text = x[2][k]; Som.tocar("clique"); Rede.atualizar_meus_dados()
+			d[x[0]] = k; q.select(k); Som.tocar("clique"); Rede.atualizar_meus_dados()
 		l.add_child(T.botao("<", muda.bind(-1), 60)); l.add_child(q); l.add_child(T.botao(">", muda.bind(1), 60))
-	v.add_child(T.botao("Pernas iguais ao peitoral", func(): d.pernas = d.roupa; Som.tocar("clique"); Rede.atualizar_meus_dados(), 0, 18))
+	var ig := T.botao("Pernas iguais ao peitoral", func(): d.pernas = d.roupa; Som.tocar("clique"); Rede.atualizar_meus_dados(), 0, 18); v.add_child(ig)
 	v.add_child(T.botao("Pronto", _fechar, 0, 22))
 	_refazer = func():
 		var minha: int = Rede.jogadores[Rede.meu_id()].cor
-		for r in rot: r[0].text = r[1][2][Rede.jogadores[Rede.meu_id()][r[1][0]]]
+		var eu_d: Dictionary = Rede.jogadores[Rede.meu_id()]
+		for r in rot: # peça de outra pessoa fica apagada na lista, com o nome de quem pegou
+			var x: Array = r[1]
+			for k in x[2].size(): var dono: String = Rede.quem_usa(x[0], k, Rede.meu_id()); r[0].set_item_text(k, x[2][k] if dono == "" else "%s  (em uso: %s)" % [x[2][k], dono]); r[0].set_item_disabled(k, dono != "")
+			r[0].select(eu_d[x[0]])
+		var dn: String = Rede.quem_usa("pernas", eu_d.roupa, Rede.meu_id()); ig.disabled = dn != ""; ig.text = "Pernas iguais ao peitoral" if dn == "" else "Pernas deste conjunto em uso: " + dn
 		for i in bs.size():
-			var usada := false
-			for id in Rede.jogadores: if id != Rede.meu_id() and Rede.jogadores[id].cor == i: usada = true
+			var dono: String = Rede.quem_usa("cor", i, Rede.meu_id()); var usada := dono != ""; bs[i].tooltip_text = Config.NOMES_CORES[i] + ("" if dono == "" else " - em uso: " + dono)
 			bs[i].disabled = usada; bs[i].text = "X" if usada else ("✔" if i == minha else "")
 			for e in ["normal", "hover", "pressed", "disabled"]: bs[i].add_theme_stylebox_override(e, T.caixa(Config.CORES[i].darkened(0.55 if usada else 0.0), Color.WHITE if i == minha else Color(0, 0, 0, 0.5), 4 if i == minha else 2, 8, 4))
 	_refazer.call()

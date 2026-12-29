@@ -253,10 +253,12 @@ func _notification(o: int) -> void:
 	if o == NOTIFICATION_WM_CLOSE_REQUEST and conectado(): multiplayer.multiplayer_peer.close()
 
 ## Outra pessoa já está usando esta cor/chapéu/roupa?
-func usado(campo: String, v: int, menos: int) -> bool:
-	if campo != "cor" and v == 1: return false # operário é o uniforme: pode repetir
-	for o in jogadores: if o != menos and jogadores[o][campo] == v: return true
-	return false
+func usado(campo: String, v: int, menos: int) -> bool: return quem_usa(campo, v, menos) != ""
+## Nome de quem já pegou esta cor/peça (vazio = livre).
+func quem_usa(campo: String, v: int, menos: int) -> String:
+	if campo != "cor" and v == 1: return "" # operário é o uniforme em que todos começam: pode repetir
+	for o in jogadores: if o != menos and jogadores[o][campo] == v: return jogadores[o].nome
+	return ""
 
 func _espalhar() -> void:
 	_lista.rpc(jogadores, regras)
